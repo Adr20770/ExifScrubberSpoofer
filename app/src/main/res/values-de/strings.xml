@@ -102,4 +102,12 @@
     <string name="btn_clear_history">Verlauf löschen</string>
     <string name="history_title">Verlauf (Letzte 10)</string>
     <string name="xmp_hint">Hinweis: AndroidX ExifInterface bereinigt Standard-EXIF sowie XMP/IPTC-Kernmetadaten.</string>
+    <string name="btn_next_slide">Weiter</string>
+    <string name="btn_start_app">Los geht\'s</string>
+    <string name="onboarding_title_1">Warum ist EXIF gefährlich?</string>
+    <string name="onboarding_desc_1">Fotos enthalten oft versteckte GPS-Standorte, Kameradaten und Zeitstempel, die beim Teilen deine Privatsphäre gefährden.</string>
+    <string name="onboarding_title_2">Was macht diese App?</string>
+    <string name="onboarding_desc_2">Exif Scrubber &amp; Spoofer bereinigt und fälscht alle Metadaten 100% lokal auf deinem Gerät – ohne Cloud oder Tracker.</string>
+    <string name="onboarding_title_3">Alles bereit!</string>
+    <string name="onboarding_desc_3">Du bist bereit, deine Fotos zu schützen. Tippe unten, um die App zu starten!</string>
 </resources>

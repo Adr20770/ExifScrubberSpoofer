@@ -16,7 +16,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ExifScrubberSpoofer"
         android:localeConfig="@xml/locales_config"
-        tools:targetApi="34">
+        tools:targetApi="35">
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
@@ -35,6 +35,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".OnboardingActivity"
+            android:exported="false" />
 
         <activity
             android:name=".MapPickerActivity"

@@ -102,4 +102,12 @@
     <string name="btn_clear_history">Borrar historial</string>
     <string name="history_title">Historial (Últimos 10)</string>
     <string name="xmp_hint">Nota: AndroidX ExifInterface limpia EXIF estándar y metadatos principales XMP/IPTC.</string>
+    <string name="btn_next_slide">Siguiente</string>
+    <string name="btn_start_app">Comenzar</string>
+    <string name="onboarding_title_1">¿Por qué es peligroso el EXIF?</string>
+    <string name="onboarding_desc_1">Las fotos contienen coordenadas GPS y datos de la cámara que exponen tu privacidad al compartirlas.</string>
+    <string name="onboarding_title_2">¿Qué hace esta app?</string>
+    <string name="onboarding_desc_2">Limpia y falsea todos los metadatos 100% de forma local en tu dispositivo sin servidores ni rastreo.</string>
+    <string name="onboarding_title_3">¡Todo listo!</string>
+    <string name="onboarding_desc_3">Estás listo para proteger tus fotos. ¡Toca abajo para comenzar!</string>
 </resources>

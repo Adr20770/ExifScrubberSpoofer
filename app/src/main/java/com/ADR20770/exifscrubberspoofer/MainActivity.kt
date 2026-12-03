@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -57,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         // A1: Theme-Auswahl vor setContentView
@@ -388,6 +390,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkFirstRun() {
         val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val onboardingCompleted = prefs.getBoolean("pref_onboarding_completed", false)
+
+        if (!onboardingCompleted) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+            finish()
+            return
+        }
+
         val languageSet = prefs.getBoolean("app_language_set", false)
         val gdprAccepted = prefs.getBoolean("gdpr_consent_given", false)
         val showIntroAlways = prefs.getBoolean("show_intro_always", false)
