@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/drawer_faq"
+        android:icon="@android:drawable/ic_menu_help"
+        android:title="@string/menu_faq" />
+    <item
+        android:id="@+id/drawer_github"
+        android:icon="@android:drawable/ic_menu_compass"
+        android:title="@string/menu_github" />
+    <item
+        android:id="@+id/drawer_share_app"
+        android:icon="@android:drawable/ic_menu_share"
+        android:title="@string/menu_share_app" />
+    <item
+        android:id="@+id/drawer_welcome"
+        android:icon="@android:drawable/ic_menu_info_details"
+        android:title="@string/menu_welcome" />
+</menu>

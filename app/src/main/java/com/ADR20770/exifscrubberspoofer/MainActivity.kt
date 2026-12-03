@@ -63,6 +63,11 @@ class MainActivity : AppCompatActivity() {
 
         // A1: Theme-Auswahl vor setContentView
         val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val isBetaDesign = prefs.getBoolean("pref_beta_metallic_design", false)
+        if (isBetaDesign) {
+            setTheme(R.style.Theme_ExifScrubber_MetallicBeta)
+        }
+
         val themeChoice = prefs.getInt("app_theme_choice", 0) // 0: System, 1: Light, 2: Dark, 3: OLED
         when (themeChoice) {
             0 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
@@ -86,8 +91,36 @@ class MainActivity : AppCompatActivity() {
 
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
-        toolbar.setNavigationOnClickListener {
-            showIntroDialog()
+        toolbar.setNavigationOnClickListener { v ->
+            val popup = androidx.appcompat.widget.PopupMenu(this, v)
+            popup.menuInflater.inflate(R.menu.drawer_menu, popup.menu)
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    R.id.drawer_faq -> {
+                        showFaqDialog()
+                        true
+                    }
+                    R.id.drawer_github -> {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Adr20770/ExifScrubberSpoofer"))
+                        startActivity(intent)
+                        true
+                    }
+                    R.id.drawer_share_app -> {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, getString(R.string.share_app_text))
+                        }
+                        startActivity(Intent.createChooser(intent, getString(R.string.menu_share_app)))
+                        true
+                    }
+                    R.id.drawer_welcome -> {
+                        showIntroDialog()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
         }
 
         checkFirstRun()
@@ -246,8 +279,25 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
+        menu?.let {
+            val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+            val isBetaDesign = prefs.getBoolean("pref_beta_metallic_design", false)
+            it.findItem(R.id.action_beta_design)?.isChecked = isBetaDesign
+        }
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_beta_design -> {
+                val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+                val current = prefs.getBoolean("pref_beta_metallic_design", false)
+                prefs.edit().putBoolean("pref_beta_metallic_design", !current).apply()
+                Toast.makeText(this, getString(R.string.toast_beta_design_changed), Toast.LENGTH_SHORT).show()
+                recreate()
+                true
+            }
             R.id.action_info -> {
                 showAppInfoDialog()
                 true
@@ -270,27 +320,6 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_imprint -> {
                 showImprintDialog()
-                true
-            }
-            R.id.action_faq -> {
-                showFaqDialog()
-                true
-            }
-            R.id.action_github -> {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Adr20770/ExifScrubberSpoofer"))
-                startActivity(intent)
-                true
-            }
-            R.id.action_share_app -> {
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, getString(R.string.share_app_text))
-                }
-                startActivity(Intent.createChooser(intent, getString(R.string.menu_share_app)))
-                true
-            }
-            R.id.action_welcome -> {
-                showIntroDialog()
                 true
             }
             R.id.action_pdf_tools -> {

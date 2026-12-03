@@ -6,4 +6,6 @@
     <color name="primaryLightColor">#669DF6</color>
     <color name="primaryDarkColor">#0D47A1</color>
     <color name="secondaryColor">#34A853</color>
+    <color name="metallic_red">#D32F2F</color>
+    <color name="metallic_red_dark">#B71C1C</color>
 </resources>

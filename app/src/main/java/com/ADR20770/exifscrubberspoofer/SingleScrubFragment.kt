@@ -136,6 +136,19 @@ class SingleScrubFragment : Fragment() {
         setupPreferenceListeners()
         setupCustomPresetSpinner()
 
+        val isBetaDesign = requireContext().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getBoolean("pref_beta_metallic_design", false)
+        if (isBetaDesign) {
+            btnSelectImage.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_blue)
+            btnSelectImage.backgroundTintList = null
+
+            btnScrubData.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_red)
+            btnScrubData.backgroundTintList = null
+
+            btnShareImage.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_green)
+            btnShareImage.backgroundTintList = null
+        }
+
         btnScrubData.isEnabled = false
 
         view.findViewById<View>(R.id.btnExtendedExif).setOnClickListener {

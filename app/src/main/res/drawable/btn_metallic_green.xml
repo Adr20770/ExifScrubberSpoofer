@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base Shape: Deep Metallic Green Gradient & Border -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#81C784"
+                android:centerColor="#34A853"
+                android:endColor="#1B5E20"
+                android:type="linear" />
+            <corners android:radius="32dp" />
+            <stroke
+                android:width="1.5dp"
+                android:color="#B9F6CA" />
+        </shape>
+    </item>
+
+    <!-- Glossy Glass Top Reflection Highlight -->
+    <item
+        android:bottom="20dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#80FFFFFF"
+                android:endColor="#00FFFFFF"
+                android:type="linear" />
+            <corners
+                android:topLeftRadius="30dp"
+                android:topRightRadius="30dp"
+                android:bottomLeftRadius="8dp"
+                android:bottomRightRadius="8dp" />
+        </shape>
+    </item>
+</layer-list>

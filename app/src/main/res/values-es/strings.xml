@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Exif Scrubber &amp; Spoofer</string>
-    <string name="title_text">Exif Scrubber &amp; Spoofer</string>
+    <string name="app_name">Limpiador y Falsificador EXIF</string>
+    <string name="title_text">Limpiador y Falsificador EXIF</string>
     <string name="status_no_image">Ninguna imagen seleccionada</string>
     <string name="status_image_loaded">¡Imagen cargada con éxito!</string>
     <string name="btn_select_image">SELECCIONAR FOTO</string>
@@ -116,4 +116,6 @@
     <string name="faq_dialog_title">Ayuda y Preguntas frecuentes</string>
     <string name="faq_dialog_message"><b>P: ¿Por qué no cambia el tamaño de mi imagen?</b><br/>Si \'Comprimir imagen\' no está activado, la resolución se mantiene intacta.<br/><br/><b>P: ¿Qué hace el desplazamiento aleatorio?</b><br/>Añade un desplazamiento aleatorio para ocultar tu ubicación GPS exacta.<br/><br/><b>P: ¿Se suben mis fotos a un servidor?</b><br/>¡No! Todo el procesamiento es 100% local en tu dispositivo.</string>
     <string name="share_app_text">¡Prueba Exif Scrubber &amp; Spoofer! Elimina metadatos de fotos 100% de forma local: https://github.com/Adr20770/ExifScrubberSpoofer</string>
+    <string name="menu_beta_design">Probar nuevo diseño (Beta)</string>
+    <string name="toast_beta_design_changed">¡Diseño beta cambiado!</string>
 </resources>

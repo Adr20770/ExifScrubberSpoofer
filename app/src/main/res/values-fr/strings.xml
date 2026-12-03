@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Exif Scrubber &amp; Spoofer</string>
-    <string name="title_text">Exif Scrubber &amp; Spoofer</string>
+    <string name="app_name">Nettoyeur et Falsificateur EXIF</string>
+    <string name="title_text">Nettoyeur et Falsificateur EXIF</string>
     <string name="status_no_image">Aucune image sélectionnée</string>
     <string name="status_image_loaded">Image chargée avec succès !</string>
     <string name="btn_select_image">SÉLECTIONNER UNE PHOTO</string>
@@ -116,4 +116,6 @@
     <string name="faq_dialog_title">Aide &amp; FAQ</string>
     <string name="faq_dialog_message"><b>Q : Pourquoi la taille de mon image ne change-t-elle pas ?</b><br/>Si \'Compresser l\'image\' n\'est pas coché, la résolution reste intacte.<br/><br/><b>Q : Que fait le décalage aléatoire ?</b><br/>Il ajoute un décalage aléatoire pour masquer votre position GPS exacte.<br/><br/><b>Q : Mes photos sont-elles envoyées sur des serveurs ?</b><br/>Non ! Tout le traitement est 100% local sur votre appareil.</string>
     <string name="share_app_text">Essayez Exif Scrubber &amp; Spoofer ! Nettoyez les métadonnées de vos photos 100% localement : https://github.com/Adr20770/ExifScrubberSpoofer</string>
+    <string name="menu_beta_design">Essayer le nouveau design (Bêta)</string>
+    <string name="toast_beta_design_changed">Design bêta modifié !</string>
 </resources>

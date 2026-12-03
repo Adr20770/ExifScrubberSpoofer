@@ -2,8 +2,20 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.ExifScrubberSpoofer" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
     <style name="Theme.ExifScrubberSpoofer" parent="Base.Theme.ExifScrubberSpoofer" />
+
+    <!-- 3D Metallic Glossy Button Style (Blue Primary) -->
+    <style name="Widget.App.Button.MetallicBlue" parent="Widget.Material3.Button">
+        <item name="android:background">@drawable/btn_metallic_blue</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="elevation">8dp</item>
+    </style>
+
+    <!-- Experimental Metallic Beta Theme (Metallic 3D Look) -->
+    <style name="Theme.ExifScrubber.MetallicBeta" parent="Theme.ExifScrubberSpoofer">
+        <item name="materialButtonStyle">@style/Widget.App.Button.MetallicBlue</item>
+    </style>
 </resources>
