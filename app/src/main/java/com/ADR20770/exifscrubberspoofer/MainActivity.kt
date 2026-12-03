@@ -3,6 +3,11 @@ package com.ADR20770.exifscrubberspoofer
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.app.DownloadManager
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +36,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 
@@ -298,6 +304,10 @@ class MainActivity : AppCompatActivity() {
                 recreate()
                 true
             }
+            R.id.action_check_updates -> {
+                checkForUpdates(interactive = true)
+                true
+            }
             R.id.action_info -> {
                 showAppInfoDialog()
                 true
@@ -532,5 +542,117 @@ class MainActivity : AppCompatActivity() {
             }
             .setCancelable(false)
             .show()
+    }
+
+    private fun checkForUpdates(interactive: Boolean) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val url = URL("https://api.github.com/repos/Adr20770/ExifScrubberSpoofer/releases/latest")
+                val connection = url.openConnection() as HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("User-Agent", "ExifScrubberSpoofer-App")
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+
+                if (connection.responseCode == 200) {
+                    val reader = BufferedReader(InputStreamReader(connection.inputStream))
+                    val response = StringBuilder()
+                    var line: String?
+                    while (reader.readLine().also { line = it } != null) {
+                        response.append(line)
+                    }
+                    reader.close()
+
+                    val jsonStr = response.toString()
+                    val tagMatch = Regex(""""tag_name"\s*:\s*"([^"]+)"""").find(jsonStr)
+                    val urlMatch = Regex(""""browser_download_url"\s*:\s*"([^"]+\.apk)"""").find(jsonStr)
+
+                    val latestVersion = tagMatch?.groupValues?.get(1)?.trim() ?: return@launch
+                    val downloadUrl = urlMatch?.groupValues?.get(1)?.trim() ?: return@launch
+
+                    val packageInfo = packageManager.getPackageInfo(packageName, 0)
+                    val currentVersion = "v${packageInfo.versionName}"
+
+                    withContext(Dispatchers.Main) {
+                        if (latestVersion != currentVersion && latestVersion.isNotEmpty()) {
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Update verfügbar ($latestVersion)")
+                                .setMessage("Eine neue Version ($latestVersion) ist auf GitHub verfügbar. Möchtest du sie jetzt herunterladen und installieren?")
+                                .setPositiveButton("Herunterladen") { _, _ ->
+                                    downloadAndInstallApk(downloadUrl)
+                                }
+                                .setNegativeButton("Abbrechen", null)
+                                .show()
+                        } else if (interactive) {
+                            Toast.makeText(this@MainActivity, "App ist auf dem neuesten Stand ($currentVersion)", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else if (interactive) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@MainActivity, "Fehler beim Prüfen auf Updates", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Update check failed", e)
+                if (interactive) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@MainActivity, "Netzwerkfehler beim Update-Check", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstallApk(apkUrl: String) {
+        try {
+            val destination = java.io.File(cacheDir, "update.apk")
+            if (destination.exists()) destination.delete()
+
+            val request = DownloadManager.Request(Uri.parse(apkUrl))
+                .setTitle("Exif Scrubber Update")
+                .setDescription("Lade neueste APK herunter...")
+                .setDestinationUri(Uri.fromFile(destination))
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val downloadId = manager.enqueue(request)
+
+            val onComplete = object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+                    if (downloadId == id) {
+                        try {
+                            unregisterReceiver(this)
+                        } catch (_: Exception) {}
+                        installApk(destination)
+                    }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(onComplete, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
+            } else {
+                registerReceiver(onComplete, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+            }
+
+            Toast.makeText(this, "Download gestartet...", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Download failed", e)
+            Toast.makeText(this, "Download fehlgeschlagen", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun installApk(file: java.io.File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Installation intent failed", e)
+            Toast.makeText(this, "Installation konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
+        }
     }
 }

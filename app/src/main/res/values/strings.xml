@@ -118,4 +118,5 @@
     <string name="share_app_text">Check out Exif Scrubber &amp; Spoofer! Clean &amp; spoof photo metadata 100% locally: https://github.com/Adr20770/ExifScrubberSpoofer</string>
     <string name="menu_beta_design">Try New Design (Beta)</string>
     <string name="toast_beta_design_changed">Beta design toggled!</string>
+    <string name="menu_check_updates">Check for Updates</string>
 </resources>

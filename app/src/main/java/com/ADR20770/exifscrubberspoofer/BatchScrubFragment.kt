@@ -54,6 +54,13 @@ class BatchScrubFragment : Fragment() {
         btnSelectImages.setOnClickListener {
             pickMultipleMediaContract.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
+
+        val isBetaDesign = requireContext().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getBoolean("pref_beta_metallic_design", false)
+        if (isBetaDesign) {
+            btnSelectImages.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_blue)
+            btnSelectImages.backgroundTintList = null
+        }
     }
 
     private fun scrubAndSaveMultipleImages(uris: List<Uri>) {

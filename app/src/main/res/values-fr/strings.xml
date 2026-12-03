@@ -118,4 +118,5 @@
     <string name="share_app_text">Essayez Exif Scrubber &amp; Spoofer ! Nettoyez les métadonnées de vos photos 100% localement : https://github.com/Adr20770/ExifScrubberSpoofer</string>
     <string name="menu_beta_design">Essayer le nouveau design (Bêta)</string>
     <string name="toast_beta_design_changed">Design bêta modifié !</string>
+    <string name="menu_check_updates">Rechercher des mises à jour</string>
 </resources>

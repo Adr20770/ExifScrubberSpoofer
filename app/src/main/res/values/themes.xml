@@ -14,8 +14,33 @@
         <item name="elevation">8dp</item>
     </style>
 
+    <!-- Metallic Filled Button Style -->
+    <style name="Widget.ExifScrubber.MetallicButton" parent="Widget.Material3.Button">
+        <item name="android:background">@drawable/btn_metallic_blue</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="elevation">8dp</item>
+        <item name="cornerRadius">32dp</item>
+    </style>
+
+    <!-- Metallic Outlined Button Style -->
+    <style name="Widget.ExifScrubber.MetallicOutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/metallic_red</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="android:textColor">@color/metallic_red</item>
+        <item name="cornerRadius">32dp</item>
+    </style>
+
+    <!-- Metallic Chip Style -->
+    <style name="Widget.ExifScrubber.MetallicChip" parent="Widget.MaterialComponents.Chip.Action">
+        <item name="chipBackgroundColor">@color/metallic_red</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
     <!-- Experimental Metallic Beta Theme (Metallic 3D Look) -->
     <style name="Theme.ExifScrubber.MetallicBeta" parent="Theme.ExifScrubberSpoofer">
         <item name="materialButtonStyle">@style/Widget.App.Button.MetallicBlue</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.ExifScrubber.MetallicOutlinedButton</item>
+        <item name="chipStyle">@style/Widget.ExifScrubber.MetallicChip</item>
     </style>
 </resources>

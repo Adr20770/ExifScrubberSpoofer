@@ -118,4 +118,5 @@
     <string name="share_app_text">Probier Exif Scrubber &amp; Spoofer aus! Entferne GPS- und Kameradaten 100% lokal: https://github.com/Adr20770/ExifScrubberSpoofer</string>
     <string name="menu_beta_design">Neues Design (Beta) testen</string>
     <string name="toast_beta_design_changed">Beta-Design geändert!</string>
+    <string name="menu_check_updates">Nach Updates suchen</string>
 </resources>

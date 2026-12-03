@@ -46,6 +46,13 @@ class OnboardingActivity : AppCompatActivity() {
         viewPager = findViewById(R.id.viewPager)
         btnNextSlide = findViewById(R.id.btnNextSlide)
 
+        val isBetaDesign = getSharedPreferences("app_prefs", MODE_PRIVATE)
+            .getBoolean("pref_beta_metallic_design", false)
+        if (isBetaDesign) {
+            btnNextSlide.background = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.btn_metallic_blue)
+            btnNextSlide.backgroundTintList = null
+        }
+
         val adapter = OnboardingAdapter(slides)
         viewPager.adapter = adapter
 

@@ -7,6 +7,10 @@
         android:checkable="true"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_check_updates"
+        android:title="@string/menu_check_updates"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_language"
         android:title="@string/menu_language"
         app:showAsAction="never" />
