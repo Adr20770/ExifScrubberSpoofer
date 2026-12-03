@@ -19,3 +19,11 @@
 # Data Classes (JSON-Serialisierung) schützen
 -keep class com.ADR20770.exifscrubberspoofer.CustomPreset { *; }
 -keep class com.ADR20770.exifscrubberspoofer.ScrubHistoryItem { *; }
+
+# Firebase Crashlytics
+-keepattributes SourceFile,LineNumberTable
+-keep public class * extends java.lang.Exception
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.gms.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**

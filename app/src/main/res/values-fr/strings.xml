@@ -110,4 +110,10 @@
     <string name="onboarding_desc_2">Nettoie et modifie toutes les métadonnées 100% localement sur votre appareil sans cloud ni suivi.</string>
     <string name="onboarding_title_3">Tout est prêt !</string>
     <string name="onboarding_desc_3">Vous êtes prêt à protéger vos photos. Appuyez ci-dessous pour démarrer !</string>
+    <string name="menu_faq">Aide &amp; FAQ</string>
+    <string name="menu_github">Projet GitHub</string>
+    <string name="menu_share_app">Partager l\'application</string>
+    <string name="faq_dialog_title">Aide &amp; FAQ</string>
+    <string name="faq_dialog_message"><b>Q : Pourquoi la taille de mon image ne change-t-elle pas ?</b><br/>Si \'Compresser l\'image\' n\'est pas coché, la résolution reste intacte.<br/><br/><b>Q : Que fait le décalage aléatoire ?</b><br/>Il ajoute un décalage aléatoire pour masquer votre position GPS exacte.<br/><br/><b>Q : Mes photos sont-elles envoyées sur des serveurs ?</b><br/>Non ! Tout le traitement est 100% local sur votre appareil.</string>
+    <string name="share_app_text">Essayez Exif Scrubber &amp; Spoofer ! Nettoyez les métadonnées de vos photos 100% localement : https://github.com/Adr20770/ExifScrubberSpoofer</string>
 </resources>

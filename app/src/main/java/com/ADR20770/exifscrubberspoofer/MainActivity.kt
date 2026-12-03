@@ -272,6 +272,23 @@ class MainActivity : AppCompatActivity() {
                 showImprintDialog()
                 true
             }
+            R.id.action_faq -> {
+                showFaqDialog()
+                true
+            }
+            R.id.action_github -> {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Adr20770/ExifScrubberSpoofer"))
+                startActivity(intent)
+                true
+            }
+            R.id.action_share_app -> {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, getString(R.string.share_app_text))
+                }
+                startActivity(Intent.createChooser(intent, getString(R.string.menu_share_app)))
+                true
+            }
             R.id.action_welcome -> {
                 showIntroDialog()
                 true
@@ -282,6 +299,14 @@ class MainActivity : AppCompatActivity() {
             }
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    private fun showFaqDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.faq_dialog_title)
+            .setMessage(HtmlCompat.fromHtml(getString(R.string.faq_dialog_message), HtmlCompat.FROM_HTML_MODE_LEGACY))
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     private fun showTextSizeDialog() {

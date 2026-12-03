@@ -110,4 +110,10 @@
     <string name="onboarding_desc_2">Limpia y falsea todos los metadatos 100% de forma local en tu dispositivo sin servidores ni rastreo.</string>
     <string name="onboarding_title_3">¡Todo listo!</string>
     <string name="onboarding_desc_3">Estás listo para proteger tus fotos. ¡Toca abajo para comenzar!</string>
+    <string name="menu_faq">Ayuda y Preguntas frecuentes</string>
+    <string name="menu_github">Proyecto GitHub</string>
+    <string name="menu_share_app">Compartir app</string>
+    <string name="faq_dialog_title">Ayuda y Preguntas frecuentes</string>
+    <string name="faq_dialog_message"><b>P: ¿Por qué no cambia el tamaño de mi imagen?</b><br/>Si \'Comprimir imagen\' no está activado, la resolución se mantiene intacta.<br/><br/><b>P: ¿Qué hace el desplazamiento aleatorio?</b><br/>Añade un desplazamiento aleatorio para ocultar tu ubicación GPS exacta.<br/><br/><b>P: ¿Se suben mis fotos a un servidor?</b><br/>¡No! Todo el procesamiento es 100% local en tu dispositivo.</string>
+    <string name="share_app_text">¡Prueba Exif Scrubber &amp; Spoofer! Elimina metadatos de fotos 100% de forma local: https://github.com/Adr20770/ExifScrubberSpoofer</string>
 </resources>

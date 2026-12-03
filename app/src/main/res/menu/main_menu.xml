@@ -2,6 +2,22 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_faq"
+        android:title="@string/menu_faq"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_github"
+        android:title="@string/menu_github"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_share_app"
+        android:title="@string/menu_share_app"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_welcome"
+        android:title="@string/menu_welcome"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_language"
         android:title="@string/menu_language"
         app:showAsAction="never" />
@@ -20,10 +36,6 @@
     <item
         android:id="@+id/action_imprint"
         android:title="@string/menu_imprint"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_welcome"
-        android:title="@string/menu_welcome"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_pdf_tools"

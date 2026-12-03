@@ -110,4 +110,10 @@
     <string name="onboarding_desc_2">Exif Scrubber &amp; Spoofer strips or fakes all metadata 100% locally on your device without cloud servers or tracking.</string>
     <string name="onboarding_title_3">All Set!</string>
     <string name="onboarding_desc_3">You are ready to protect your photos. Tap below to launch the app!</string>
+    <string name="menu_faq">Help &amp; FAQ</string>
+    <string name="menu_github">GitHub Project</string>
+    <string name="menu_share_app">Share App</string>
+    <string name="faq_dialog_title">Help &amp; FAQ</string>
+    <string name="faq_dialog_message"><b>Q: Why does my image size remain unchanged?</b><br/>If \'Compress Image\' is not checked, resolution remains intact; only metadata is scrubbed.<br/><br/><b>Q: What does Random Offset do?</b><br/>It adds a randomized offset around your chosen location to disguise exact GPS coordinates.<br/><br/><b>Q: Are my photos uploaded to servers?</b><br/>No! All processing is 100% local on your device.</string>
+    <string name="share_app_text">Check out Exif Scrubber &amp; Spoofer! Clean &amp; spoof photo metadata 100% locally: https://github.com/Adr20770/ExifScrubberSpoofer</string>
 </resources>
