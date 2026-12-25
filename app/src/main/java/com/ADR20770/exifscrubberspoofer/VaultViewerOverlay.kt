@@ -54,6 +54,7 @@ class VaultViewerOverlay(
     private val titleLabel: TextView = activity.findViewById(R.id.viewerTitle)
     private val metaLabel: TextView = activity.findViewById(R.id.viewerMeta)
     private val btnInfo: ImageButton = activity.findViewById(R.id.viewerInfo)
+    private val btnExport: ImageButton = activity.findViewById(R.id.viewerExport)
     private val btnDelete: ImageButton = activity.findViewById(R.id.viewerDelete)
     private val imageView: ZoomableImageView = activity.findViewById(R.id.viewerImageView)
     private val videoView: ZoomableTextureView = activity.findViewById(R.id.viewerVideoView)
@@ -148,6 +149,12 @@ class VaultViewerOverlay(
             val entry = entryRef
             val info = infoRef
             if (entry != null && info != null) onShowFileInfo(entry.file, info, null)
+        }
+        btnExport.setOnClickListener {
+            val entry = entryRef
+            if (entry != null && VaultManager.isUnlocked()) {
+                (activity as? VaultActivity)?.launchExportDialog(entry.file)
+            }
         }
         btnDelete.setOnClickListener { confirmDelete() }
         btnEdit.setOnClickListener {

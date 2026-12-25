@@ -67,6 +67,16 @@
             android:tint="#FFFFFFFF" />
 
         <ImageButton
+            android:id="@+id/viewerExport"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Exportieren"
+            android:padding="12dp"
+            android:src="@android:drawable/ic_menu_save"
+            android:tint="#FFFFFFFF" />
+
+        <ImageButton
             android:id="@+id/viewerDelete"
             android:layout_width="48dp"
             android:layout_height="48dp"

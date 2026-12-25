@@ -79,6 +79,63 @@ class VaultActivity : AppCompatActivity() {
     private var isUnlocking = false
     private var mediaOverlay: VaultMediaOverlay? = null
 
+    private var pendingExportFile: File? = null
+
+    private val createDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val fileToExport = pendingExportFile
+        pendingExportFile = null
+        if (uri != null && fileToExport != null && VaultManager.isUnlocked()) {
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        contentResolver.openOutputStream(uri)?.use { outStream ->
+                            VaultManager.exportEntryToStream(applicationContext, fileToExport, outStream)
+                        } ?: false
+                    } catch (_: Exception) { false }
+                }
+                if (ok) {
+                    Toast.makeText(this@VaultActivity, "Erfolgreich im Dateimanager gespeichert!", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this@VaultActivity, "Fehler beim Speichern im Dateimanager!", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    fun launchExportDialog(file: File) {
+        val options = arrayOf(
+            "🖼️ In Galerie exportieren (Ordner: Pictures/ExifScrubber)",
+            "📁 Im Dateimanager speichern (Ordner frei wählen)"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Datei aus Tresor exportieren")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        lifecycleScope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                VaultManager.exportEntryToStorage(applicationContext, file)
+                            }
+                            if (isFinishing || isDestroyed) return@launch
+                            if (ok) {
+                                Toast.makeText(this@VaultActivity, "Erfolgreich in deine Galerie exportiert!\nOrdner: Pictures/ExifScrubber", Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(this@VaultActivity, "Fehler beim Exportieren!", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    1 -> {
+                        pendingExportFile = file
+                        val info = try { VaultManager.readEntryInfo(applicationContext, file) } catch (_: Exception) { null }
+                        val suggestedName = info?.displayName ?: file.nameWithoutExtension
+                        createDocumentLauncher.launch(suggestedName)
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     // System-Dateiauswahl (DocumentsUI) für beliebige Dateitypen: Fotos, Videos, Dokumente,
     // Archive, APKs usw. Beim Öffnen wird der Tresor gesperrt; nach der Auswahl wird erst
     // entsperrt und dann verschlüsselt importiert.
@@ -618,8 +675,9 @@ class VaultActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(info.displayName)
             .setMessage(details)
-            .setPositiveButton(R.string.ok, null)
-            .setNeutralButton(R.string.vault_delete) { _, _ -> confirmDelete(file) }
+            .setPositiveButton("Exportieren") { _, _ -> launchExportDialog(file) }
+            .setNegativeButton(R.string.vault_delete) { _, _ -> confirmDelete(file) }
+            .setNeutralButton(android.R.string.cancel, null)
             .show()
     }
 

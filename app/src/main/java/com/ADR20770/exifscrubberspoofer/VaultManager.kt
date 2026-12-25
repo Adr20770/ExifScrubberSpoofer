@@ -1,9 +1,11 @@
 package com.ADR20770.exifscrubberspoofer
 
+import android.content.ContentValues
 import android.content.Context
 import android.media.MediaDataSource
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -537,6 +539,92 @@ object VaultManager {
             if (file.canonicalFile.parentFile == dir) file.delete() else false
         } catch (_: Exception) {
             false
+        }
+    }
+
+    /** Entschlüsselt einen Tresor-Eintrag und speichert ihn im öffentlichen Speicher (Galerie / Dokumente). */
+    fun exportEntryToStorage(context: Context, file: File): Boolean {
+        val key = requireSessionKey()
+        try {
+            val info = readEntryInfo(context, file)
+            val resolver = context.contentResolver
+            val mime = info.mimeType.lowercase(java.util.Locale.US)
+
+            val (collection, relativePath) = when {
+                mime.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "Pictures/ExifScrubber"
+                mime.startsWith("video/") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "Movies/ExifScrubber"
+                else -> MediaStore.Files.getContentUri("external") to "Documents/ExifScrubber"
+            }
+
+            val contentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, info.displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, info.mimeType)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+            }
+
+            val targetUri = resolver.insert(collection, contentValues) ?: return false
+            var success = false
+
+            resolver.openOutputStream(targetUri)?.use { outStream ->
+                RandomAccessFile(file, "r").use { raf ->
+                    val magic = readMagic(raf)
+                    when {
+                        magic.contentEquals(MAGIC_V1) -> {
+                            val data = readV1(raf, file, key)
+                            outStream.write(data.bytes)
+                            success = true
+                        }
+                        magic.contentEquals(MAGIC_V2) -> {
+                            val data = readV2(raf, key, file.lastModified())
+                            outStream.write(data.bytes)
+                            success = true
+                        }
+                    }
+                }
+            }
+
+            if (success && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                contentValues.clear()
+                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(targetUri, contentValues, null, null)
+            }
+            return success
+        } catch (e: Exception) {
+            Log.e(TAG, "Export entry to storage failed", e)
+            return false
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    /** Entschlüsselt einen Tresor-Eintrag und schreibt ihn in einen beliebigen OutputStream (z.B. Dateimanager oder MediaStore). */
+    fun exportEntryToStream(context: Context, file: File, outStream: java.io.OutputStream): Boolean {
+        val key = requireSessionKey()
+        try {
+            RandomAccessFile(file, "r").use { raf ->
+                val magic = readMagic(raf)
+                return when {
+                    magic.contentEquals(MAGIC_V1) -> {
+                        val data = readV1(raf, file, key)
+                        outStream.write(data.bytes)
+                        true
+                    }
+                    magic.contentEquals(MAGIC_V2) -> {
+                        val data = readV2(raf, key, file.lastModified())
+                        outStream.write(data.bytes)
+                        true
+                    }
+                    else -> false
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Export entry to stream failed", e)
+            return false
+        } finally {
+            key.fill(0)
         }
     }
 
