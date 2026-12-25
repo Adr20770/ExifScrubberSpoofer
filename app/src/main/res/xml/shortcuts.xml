@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_single"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_camera"
+        android:shortcutShortLabel="@string/nav_single"
+        android:shortcutLongLabel="@string/nav_single">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ADR20770.exifscrubberspoofer"
+            android:targetClass="com.ADR20770.exifscrubberspoofer.MainActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_batch"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_gallery"
+        android:shortcutShortLabel="@string/nav_batch"
+        android:shortcutLongLabel="@string/nav_batch">
+        <intent
+            android:action="com.ADR20770.exifscrubberspoofer.ACTION_BATCH"
+            android:targetPackage="com.ADR20770.exifscrubberspoofer"
+            android:targetClass="com.ADR20770.exifscrubberspoofer.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_tools"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_manage"
+        android:shortcutShortLabel="@string/nav_tools"
+        android:shortcutLongLabel="@string/nav_tools">
+        <intent
+            android:action="com.ADR20770.exifscrubberspoofer.ACTION_TOOLS"
+            android:targetPackage="com.ADR20770.exifscrubberspoofer"
+            android:targetClass="com.ADR20770.exifscrubberspoofer.MainActivity" />
+    </shortcut>
+</shortcuts>

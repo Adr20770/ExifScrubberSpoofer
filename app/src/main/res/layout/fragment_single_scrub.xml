@@ -1,450 +1,563 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="?android:attr/colorBackground"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <ScrollView
+        android:id="@+id/singleScrollView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
-        <TextView
-            android:id="@+id/statusText"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:text="@string/status_no_image"
-            android:textSize="18sp"
-            android:textAlignment="center" />
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <!-- A3: Hero Preview Card (abgerundete Ecken 16dp) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/heroCard"
-            android:layout_width="220dp"
-            android:layout_height="220dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="2dp">
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:gravity="center"
+                android:text="@string/status_no_image"
+                android:textSize="18sp"
+                android:textAlignment="center" />
 
-            <RelativeLayout
+            <!-- Hero Preview Card: leer = antippbare Auswahlfläche, geladen = Vorschau -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/heroCard"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="240dp"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="2dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
 
-                <ImageView
-                    android:id="@+id/imagePreview"
+                <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/app_name"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone" />
-
-                <!-- A6: Empty State mit Icon & Text -->
-                <LinearLayout
-                    android:id="@+id/previewPlaceholder"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerInParent="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    android:layout_height="match_parent">
 
                     <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/status_no_image"
-                        android:src="@android:drawable/ic_menu_gallery"
-                        app:tint="?attr/colorOnSurfaceVariant" />
+                        android:id="@+id/imagePreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/app_name"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <!-- Empty State mit Icon, Titel & Untertitel -->
+                    <LinearLayout
+                        android:id="@+id/previewPlaceholder"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <ImageView
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:contentDescription="@string/empty_tap_to_select"
+                            android:src="@drawable/ic_add_media"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center"
+                            android:text="@string/empty_tap_to_select"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:gravity="center"
+                            android:text="@string/empty_supported_media"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <!-- Kleiner Chip "Bereinigt" (wird erst nach Erfolg sichtbar) -->
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipCleanedBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_margin="8dp"
+                        android:text="@string/status_done"
+                        android:visibility="gone"
+                        app:chipIcon="@android:drawable/ic_secure" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Hauptaktion immer direkt sichtbar unter der Vorschau -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSelectImage"
+                style="@style/Widget.App.Button.MetallicBlue"
+                app:backgroundTint="@null"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/btn_select_image"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:cornerRadius="32dp" />
+
+            <TextView
+                android:id="@+id/emptyStateHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/empty_state_hint"
+                android:textAlignment="center"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:indeterminate="true"
+                android:visibility="gone" />
+
+            <!-- Ergebnis-Aktionen (nach Bereinigung direkt oben sichtbar) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShareImage"
+                style="@style/Widget.App.Button.MetallicBlue"
+                app:backgroundTint="@null"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/btn_share_image"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:cornerRadius="32dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveToVault"
+                style="@style/Widget.App.Button.MetallicBlue"
+                app:backgroundTint="@null"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="12dp"
+                android:text="@string/btn_save_to_vault"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:cornerRadius="32dp" />
+
+            <!-- Metadaten-Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/metadataCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="12dp"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/status_no_image"
-                        android:textSize="14sp" />
+                        android:text="@string/label_metadata_found"
+                        android:textColor="?attr/colorPrimary"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/metadataText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExtendedExif"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:minHeight="48dp"
+                        android:text="@string/btn_extended_exif"
+                        android:textSize="12sp" />
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <!-- Kleiner Chip "Bereinigt" (wird erst nach Erfolg sichtbar) -->
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipCleanedBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_margin="8dp"
-                    android:text="@string/status_done"
-                    android:visibility="gone"
-                    app:chipIcon="@android:drawable/ic_secure" />
-            </RelativeLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:indeterminate="true"
-            android:visibility="gone" />
-
-        <!-- A4: Metadaten-Card mit aufklappbaren Kategorien -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/metadataCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:visibility="gone"
-            app:cardCornerRadius="12dp"
-            app:strokeWidth="1dp">
-
+            <!-- Optionen: erst nach Auswahl von Foto/Video sichtbar -->
             <LinearLayout
+                android:id="@+id/optionsSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/label_metadata_found"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/section_remove_title"
                     android:textColor="?attr/colorPrimary"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/metadataText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExtendedExif"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                <CheckBox
+                    android:id="@+id/checkGps"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="end"
+                    android:checked="true"
                     android:minHeight="48dp"
-                    android:text="@string/btn_extended_exif"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    android:text="@string/check_gps" />
 
-        <!-- Options Checkboxen -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical">
-
-            <CheckBox
-                android:id="@+id/checkGps"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:minHeight="48dp"
-                android:text="@string/check_gps" />
-
-            <CheckBox
-                android:id="@+id/checkCamera"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:minHeight="48dp"
-                android:text="@string/check_camera" />
-
-            <CheckBox
-                android:id="@+id/checkDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:minHeight="48dp"
-                android:text="@string/check_date" />
-
-            <CheckBox
-                android:id="@+id/checkCompress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="false"
-                android:minHeight="48dp"
-                android:text="@string/check_compress" />
-
-            <CheckBox
-                android:id="@+id/checkDeleteOriginal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="false"
-                android:minHeight="48dp"
-                android:text="@string/check_delete_original" />
-        </LinearLayout>
-
-        <!-- A5: Spoof-Bereich in MaterialCardView gruppiert -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardCornerRadius="12dp"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
+                <CheckBox
+                    android:id="@+id/checkCamera"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/label_spoofing"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:checked="true"
+                    android:minHeight="48dp"
+                    android:text="@string/check_camera" />
 
-                <!-- Feature 3: Spinner für eigene Presets -->
-                <Spinner
-                    android:id="@+id/spinnerCustomPresets"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="8dp" />
-
-                <!-- Presets als ChipGroup -->
-                <TextView
+                <CheckBox
+                    android:id="@+id/checkDate"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/presets_title"
-                    android:textSize="12sp" />
+                    android:checked="true"
+                    android:minHeight="48dp"
+                    android:text="@string/check_date" />
 
-                <com.google.android.material.chip.ChipGroup
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    app:singleLine="true">
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/btnPresetLeica"
-                        style="@style/Widget.MaterialComponents.Chip.Action"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/preset_leica" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/btnPresetHasselblad"
-                        style="@style/Widget.MaterialComponents.Chip.Action"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/preset_hasselblad" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/btnPresetFilm"
-                        style="@style/Widget.MaterialComponents.Chip.Action"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/preset_film" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/btnPresetClear"
-                        style="@style/Widget.MaterialComponents.Chip.Action"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/preset_clear" />
-                </com.google.android.material.chip.ChipGroup>
-
-                <!-- Eingabefelder Make / Model -->
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/hint_spoof_make">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/editSpoofMake"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/hint_spoof_model">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/editSpoofModel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <!-- Date Spoofing -->
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/hint_spoof_date">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/editSpoofDate"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <!-- Feature 2: Buttons für Zufälliges Datum & N Tage verschieben -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRandomDate"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="4dp"
-                        android:text="@string/btn_random_date"
-                        android:textSize="12sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnShiftDate"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="4dp"
-                        android:text="@string/btn_shift_date"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <!-- A5: GPS Lat/Lon mit Placeholdern z. B. 52.5200 & 13.4050 -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="@string/label_gps_spoof"
-                    android:textSize="12sp" />
+                    android:text="@string/section_extras_title"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                <LinearLayout
+                <CheckBox
+                    android:id="@+id/checkCompress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    android:minHeight="48dp"
+                    android:text="@string/check_compress" />
+
+                <CheckBox
+                    android:id="@+id/checkPixelate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    android:minHeight="48dp"
+                    android:text="@string/check_pixelate" />
+
+                <CheckBox
+                    android:id="@+id/checkDeleteOriginal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    android:minHeight="48dp"
+                    android:text="@string/check_delete_original" />
+
+                <CheckBox
+                    android:id="@+id/checkShareAndBurn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    android:minHeight="48dp"
+                    android:text="@string/check_share_and_burn" />
+
+                <!-- Spoof-Bereich in MaterialCardView gruppiert -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="16dp"
+                    app:cardCornerRadius="12dp"
+                    app:strokeWidth="1dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1"
-                        android:hint="z. B. 52.5200">
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editSpoofLat"
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/label_spoofing"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <!-- Spinner für eigene Presets -->
+                        <Spinner
+                            android:id="@+id/spinnerCustomPresets"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="8dp" />
+
+                        <!-- Presets als ChipGroup -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/presets_title"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.chip.ChipGroup
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="numberDecimal|numberSigned"
-                            android:minHeight="48dp" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_marginTop="4dp"
+                            app:singleLine="false">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:hint="z. B. 13.4050">
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btnPresetLeica"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/preset_leica" />
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editSpoofLon"
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btnPresetHasselblad"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/preset_hasselblad" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btnPresetFilm"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/preset_film" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/btnPresetClear"
+                                style="@style/Widget.MaterialComponents.Chip.Action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/preset_clear" />
+                        </com.google.android.material.chip.ChipGroup>
+
+                        <!-- Eingabefelder Make / Model -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="numberDecimal|numberSigned"
-                            android:minHeight="48dp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
+                            android:layout_marginTop="8dp"
+                            android:hint="@string/hint_spoof_make">
 
-                <!-- Feature 1: Buttons "Auf Karte wählen" & "Zufälliger Offset" -->
-                <LinearLayout
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editSpoofMake"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:hint="@string/hint_spoof_model">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editSpoofModel"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Date Spoofing -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:hint="@string/hint_spoof_date">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editSpoofDate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="48dp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Buttons für Zufälliges Datum & N Tage verschieben -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnRandomDate"
+                                style="@style/Widget.App.Button.MetallicBlue"
+                                app:backgroundTint="@null"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:text="@string/btn_random_date"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnShiftDate"
+                                style="@style/Widget.App.Button.MetallicBlue"
+                                app:backgroundTint="@null"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:text="@string/btn_shift_date"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- GPS Lat/Lon mit Placeholdern -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/label_gps_spoof"
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:hint="z. B. 52.5200">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/editSpoofLat"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="numberDecimal|numberSigned"
+                                    android:minHeight="48dp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:hint="z. B. 13.4050">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/editSpoofLon"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="numberDecimal|numberSigned"
+                                    android:minHeight="48dp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+
+                        <!-- Buttons "Auf Karte wählen" & "Zufälliger Offset" -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPickLocation"
+                                style="@style/Widget.App.Button.MetallicBlue"
+                                app:backgroundTint="@null"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:text="@string/btn_pick_location"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnRandomOffset"
+                                style="@style/Widget.App.Button.MetallicBlue"
+                                app:backgroundTint="@null"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:text="@string/btn_random_offset"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- XMP/IPTC Hinweis -->
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPickLocation"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="4dp"
-                        android:text="@string/btn_pick_location"
-                        android:textSize="12sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRandomOffset"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="4dp"
-                        android:text="@string/btn_random_offset"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:text="@string/xmp_hint"
+                    android:textAlignment="center"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Feature 6: XMP/IPTC Hinweis -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/xmp_hint"
-            android:textSize="11sp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textAlignment="center" />
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="16dp" />
+        </LinearLayout>
+    </ScrollView>
 
-        <!-- Haupt-Buttons -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSelectImage"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="16dp"
-            android:text="@string/btn_select_image"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:cornerRadius="32dp" />
+    <!-- Sticky Hauptaktion: sichtbar sobald Foto/Video geladen ist -->
+    <LinearLayout
+        android:id="@+id/bottomActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?android:attr/colorBackground"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnScrubData"
+            style="@style/Widget.App.Button.MetallicBlue"
+            app:backgroundTint="@null"
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="?attr/colorError"
+            android:enabled="false"
             android:text="@string/btn_scrub_data"
             android:textSize="16sp"
             android:textStyle="bold"
             app:cornerRadius="32dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnShareImage"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="12dp"
-            android:text="@string/btn_share_image"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            app:cornerRadius="32dp" />
-
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="32dp" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

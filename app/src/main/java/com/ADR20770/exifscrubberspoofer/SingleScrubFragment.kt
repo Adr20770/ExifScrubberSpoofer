@@ -14,6 +14,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -39,10 +40,16 @@ class SingleScrubFragment : Fragment() {
     private lateinit var btnSelectImage: MaterialButton
     private lateinit var btnScrubData: MaterialButton
     private lateinit var btnShareImage: MaterialButton
+    private lateinit var btnSaveToVault: MaterialButton
     private lateinit var imagePreview: ImageView
     private lateinit var previewPlaceholder: View
     private lateinit var progressBar: ProgressBar
     private lateinit var chipCleanedBadge: Chip
+    private lateinit var heroCard: View
+    private lateinit var emptyStateHint: View
+    private lateinit var optionsSection: View
+    private lateinit var bottomActionBar: View
+    private lateinit var singleScrollView: ScrollView
 
     private lateinit var metadataCard: View
     private lateinit var metadataText: TextView
@@ -51,6 +58,8 @@ class SingleScrubFragment : Fragment() {
     private lateinit var checkDate: CheckBox
     private lateinit var checkCompress: CheckBox
     private lateinit var checkDeleteOriginal: CheckBox
+    private lateinit var checkShareAndBurn: CheckBox
+    private lateinit var checkPixelate: CheckBox
     private lateinit var editSpoofMake: EditText
     private lateinit var editSpoofModel: EditText
     private lateinit var editSpoofDate: EditText
@@ -67,23 +76,14 @@ class SingleScrubFragment : Fragment() {
 
     private val pickMediaContract = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
-            imageUri = uri
-            cleanedImageUri = null
-            btnShareImage.visibility = View.GONE
-            chipCleanedBadge.visibility = View.GONE
-            statusText.text = getString(R.string.status_image_loaded)
-            btnScrubData.isEnabled = true
-
-            imagePreview.setImageURI(uri)
-            imagePreview.visibility = View.VISIBLE
-            previewPlaceholder.visibility = View.GONE
-
-            displayMetadata(uri)
+            applySelectedUri(uri)
         } else {
-            statusText.text = getString(R.string.status_no_image)
-            imagePreview.visibility = View.GONE
-            previewPlaceholder.visibility = View.VISIBLE
-            metadataCard.visibility = View.GONE
+            // Auswahl abgebrochen: eine bereits geladene Vorschau bleibt erhalten.
+            if (imageUri == null) {
+                statusText.text = getString(R.string.status_no_image)
+                metadataCard.visibility = View.GONE
+                renderSelectionUi()
+            }
         }
     }
 
@@ -113,10 +113,16 @@ class SingleScrubFragment : Fragment() {
         btnSelectImage = view.findViewById(R.id.btnSelectImage)
         btnScrubData = view.findViewById(R.id.btnScrubData)
         btnShareImage = view.findViewById(R.id.btnShareImage)
+        btnSaveToVault = view.findViewById(R.id.btnSaveToVault)
         imagePreview = view.findViewById(R.id.imagePreview)
         previewPlaceholder = view.findViewById(R.id.previewPlaceholder)
         progressBar = view.findViewById(R.id.progressBar)
         chipCleanedBadge = view.findViewById(R.id.chipCleanedBadge)
+        heroCard = view.findViewById(R.id.heroCard)
+        emptyStateHint = view.findViewById(R.id.emptyStateHint)
+        optionsSection = view.findViewById(R.id.optionsSection)
+        bottomActionBar = view.findViewById(R.id.bottomActionBar)
+        singleScrollView = view.findViewById(R.id.singleScrollView)
 
         metadataCard = view.findViewById(R.id.metadataCard)
         metadataText = view.findViewById(R.id.metadataText)
@@ -125,6 +131,8 @@ class SingleScrubFragment : Fragment() {
         checkDate = view.findViewById(R.id.checkDate)
         checkCompress = view.findViewById(R.id.checkCompress)
         checkDeleteOriginal = view.findViewById(R.id.checkDeleteOriginal)
+        checkShareAndBurn = view.findViewById(R.id.checkShareAndBurn)
+        checkPixelate = view.findViewById(R.id.checkPixelate)
         editSpoofMake = view.findViewById(R.id.editSpoofMake)
         editSpoofModel = view.findViewById(R.id.editSpoofModel)
         editSpoofDate = view.findViewById(R.id.editSpoofDate)
@@ -136,29 +144,63 @@ class SingleScrubFragment : Fragment() {
         setupPreferenceListeners()
         setupCustomPresetSpinner()
 
-        val isBetaDesign = requireContext().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-            .getBoolean("pref_beta_metallic_design", false)
-        if (isBetaDesign) {
-            btnSelectImage.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_blue)
-            btnSelectImage.backgroundTintList = null
-
-            btnScrubData.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_red)
-            btnScrubData.backgroundTintList = null
-
-            btnShareImage.background = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.btn_metallic_green)
-            btnShareImage.backgroundTintList = null
-        }
-
         btnScrubData.isEnabled = false
 
         view.findViewById<View>(R.id.btnExtendedExif).setOnClickListener {
             currentExifData?.let { data ->
-                val details = if (data.isEmpty()) "Keine EXIF-Tags gefunden" else data.entries.joinToString("\n") { (k, v) -> "$k: $v" }
-                AlertDialog.Builder(requireContext())
+                val htmlBuilder = StringBuilder()
+                val rawTextBuilder = StringBuilder()
+
+                if (data.isEmpty()) {
+                    htmlBuilder.append("Keine EXIF-Tags gefunden")
+                    rawTextBuilder.append("Keine EXIF-Tags gefunden")
+                } else {
+                    for ((key, value) in data) {
+                        val (riskName, riskColor, emoji) = getTagRiskLevel(key)
+                        htmlBuilder.append("<font color='$riskColor'><b>$emoji $key</b> [$riskName]</font><br/>")
+                        htmlBuilder.append("  <font color='#888888'>$value</font><br/><br/>")
+                        rawTextBuilder.append("• $key [$riskName]: $value\n")
+                    }
+                }
+
+                val scrollView = android.widget.ScrollView(requireContext()).apply {
+                    setPadding(32, 24, 32, 24)
+                    addView(android.widget.TextView(requireContext()).apply {
+                        text = androidx.core.text.HtmlCompat.fromHtml(htmlBuilder.toString(), androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY)
+                        textSize = 13f
+                    })
+                }
+
+                val gpsStr = data["GPS_LATITUDE_LONGITUDE"]
+                val dialogBuilder = AlertDialog.Builder(requireContext())
                     .setTitle(R.string.btn_extended_exif)
-                    .setMessage(details)
+                    .setView(scrollView)
                     .setPositiveButton(R.string.ok, null)
-                    .show()
+                    .setNeutralButton(R.string.btn_copy) { _, _ ->
+                        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        val clip = android.content.ClipData.newPlainText("EXIF Data", rawTextBuilder.toString())
+                        clipboard.setPrimaryClip(clip)
+                        Toast.makeText(requireContext(), R.string.toast_copied, Toast.LENGTH_SHORT).show()
+                    }
+
+                if (gpsStr != null) {
+                    val parts = gpsStr.split(",")
+                    if (parts.size == 2) {
+                        val lat = parts[0].trim().toDoubleOrNull()
+                        val lon = parts[1].trim().toDoubleOrNull()
+                        if (lat != null && lon != null) {
+                            dialogBuilder.setNegativeButton(R.string.btn_show_on_map) { _, _ ->
+                                val intent = Intent(requireContext(), MapPickerActivity::class.java).apply {
+                                    putExtra(MapPickerActivity.EXTRA_LAT, lat)
+                                    putExtra(MapPickerActivity.EXTRA_LON, lon)
+                                }
+                                startActivity(intent)
+                            }
+                        }
+                    }
+                }
+
+                dialogBuilder.show()
             }
         }
 
@@ -232,9 +274,8 @@ class SingleScrubFragment : Fragment() {
             editSpoofDate.setText("")
         }
 
-        btnSelectImage.setOnClickListener {
-            pickMediaContract.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }
+        heroCard.setOnClickListener { pickMedia() }
+        btnSelectImage.setOnClickListener { pickMedia() }
 
         btnScrubData.setOnClickListener {
             imageUri?.let { uri ->
@@ -245,16 +286,107 @@ class SingleScrubFragment : Fragment() {
         btnShareImage.setOnClickListener {
             cleanedImageUri?.let { uri ->
                 (activity as? MainActivity)?.shareImage(uri)
+                if (checkShareAndBurn.isChecked) {
+                    imageUri?.let { origUri ->
+                        (activity as? MainActivity)?.deleteOriginalImage(origUri)
+                    }
+                }
             }
         }
 
-        imageUri?.let { uri ->
-            imagePreview.setImageURI(uri)
-            imagePreview.visibility = View.VISIBLE
-            previewPlaceholder.visibility = View.GONE
-            btnScrubData.isEnabled = true
-            displayMetadata(uri)
+        btnSaveToVault.setOnClickListener {
+            cleanedImageUri?.let { uri ->
+                // Übergibt das bereinigte Foto an den verschlüsselten Tresor. Ist der Tresor noch nicht
+                // eingerichtet, führt der Tresor zuerst durch das Setup und importiert danach automatisch.
+                try {
+                    val ctx = requireContext()
+                    val intent = Intent(ctx, VaultActivity::class.java).apply {
+                        putExtra(VaultManager.EXTRA_IMPORT_URI, uri.toString())
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    android.util.Log.e("SingleScrubFragment", "Could not open vault", e)
+                    Toast.makeText(requireContext(), R.string.toast_vault_error, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
+
+        val restoredUri = savedInstanceState?.getString(KEY_IMAGE_URI)?.let { Uri.parse(it) }
+        val restoredCleanedUri = savedInstanceState?.getString(KEY_CLEANED_URI)?.let { Uri.parse(it) }
+        if (restoredUri != null) {
+            // Konfigurationswechsel (z. B. Theme-Wechsel): Auswahl und Ergebnis erhalten.
+            applySelectedUri(restoredUri)
+            if (restoredCleanedUri != null) {
+                cleanedImageUri = restoredCleanedUri
+                statusText.text = getString(R.string.status_done)
+                btnShareImage.visibility = View.VISIBLE
+                btnSaveToVault.visibility = View.VISIBLE
+                chipCleanedBadge.visibility = View.VISIBLE
+            }
+        } else if (imageUri != null) {
+            applySelectedUri(imageUri!!)
+        } else {
+            renderSelectionUi()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_IMAGE_URI, imageUri?.toString())
+        outState.putString(KEY_CLEANED_URI, cleanedImageUri?.toString())
+    }
+
+    private fun pickMedia() {
+        pickMediaContract.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    }
+
+    /** Zeigt Vorschau, Optionen und Sticky-Hauptbutton erst an, wenn ein Foto/Video geladen ist. */
+    private fun renderSelectionUi() {
+        val hasMedia = imageUri != null
+        imagePreview.visibility = if (hasMedia) View.VISIBLE else View.GONE
+        previewPlaceholder.visibility = if (hasMedia) View.GONE else View.VISIBLE
+        emptyStateHint.visibility = if (hasMedia) View.GONE else View.VISIBLE
+        optionsSection.visibility = if (hasMedia) View.VISIBLE else View.GONE
+        bottomActionBar.visibility = if (hasMedia) View.VISIBLE else View.GONE
+        btnScrubData.isEnabled = hasMedia
+        heroCard.contentDescription = getString(
+            if (hasMedia) R.string.cd_hero_change else R.string.cd_hero_select
+        )
+    }
+
+    private fun applySelectedUri(uri: Uri) {
+        imageUri = uri
+        cleanedImageUri = null
+        btnShareImage.visibility = View.GONE
+        btnSaveToVault.visibility = View.GONE
+        chipCleanedBadge.visibility = View.GONE
+
+        val mimeType = requireContext().contentResolver.getType(uri)
+        val isVideo = mimeType?.startsWith("video/") == true || uri.toString().contains(".mp4", ignoreCase = true)
+
+        if (isVideo) {
+            statusText.text = getString(R.string.status_video_loaded)
+            try {
+                val retriever = android.media.MediaMetadataRetriever()
+                retriever.setDataSource(requireContext(), uri)
+                val bitmap = retriever.frameAtTime
+                if (bitmap != null) {
+                    imagePreview.setImageBitmap(bitmap)
+                } else {
+                    imagePreview.setImageURI(uri)
+                }
+                retriever.release()
+            } catch (e: Exception) {
+                imagePreview.setImageURI(uri)
+            }
+        } else {
+            statusText.text = getString(R.string.status_image_loaded)
+            imagePreview.setImageURI(uri)
+        }
+
+        renderSelectionUi()
+        displayMetadata(uri)
     }
 
     private fun setupCustomPresetSpinner() {
@@ -312,11 +444,7 @@ class SingleScrubFragment : Fragment() {
     fun setSelectedUriFromIntent(uri: Uri) {
         imageUri = uri
         if (view != null) {
-            imagePreview.setImageURI(uri)
-            imagePreview.visibility = View.VISIBLE
-            previewPlaceholder.visibility = View.GONE
-            btnScrubData.isEnabled = true
-            displayMetadata(uri)
+            applySelectedUri(uri)
         }
     }
 
@@ -373,6 +501,7 @@ class SingleScrubFragment : Fragment() {
         btnSelectImage.isEnabled = false
         progressBar.visibility = View.VISIBLE
         statusText.text = getString(R.string.status_cleaning)
+        singleScrollView.post { singleScrollView.smoothScrollTo(0, 0) }
 
         lifecycleScope.launch {
             var resultUri: Uri? = null
@@ -390,7 +519,8 @@ class SingleScrubFragment : Fragment() {
                     scrubGps = checkGps.isChecked,
                     scrubCamera = checkCamera.isChecked,
                     scrubDate = checkDate.isChecked,
-                    checkCompress = checkCompress.isChecked
+                    checkCompress = checkCompress.isChecked,
+                    pixelate = checkPixelate.isChecked
                 )
             }
 
@@ -401,11 +531,14 @@ class SingleScrubFragment : Fragment() {
                 if (resultUri != null) {
                     cleanedImageUri = resultUri
                     statusText.text = getString(R.string.status_done)
+                    btnScrubData.isEnabled = true
                     btnShareImage.visibility = View.VISIBLE
+                    btnSaveToVault.visibility = View.VISIBLE
                     chipCleanedBadge.visibility = View.VISIBLE
                     ExifScrubberEngine.triggerHapticFeedback(ctx)
                     historyManager.addHistoryItem(resultUri.toString(), true)
                     Toast.makeText(ctx, getString(R.string.save_success_toast), Toast.LENGTH_LONG).show()
+                    singleScrollView.post { singleScrollView.smoothScrollTo(0, 0) }
 
                     // Feature 5: Vor/Nach-Vergleich Dialog
                     showComparisonDialog(uri, resultUri)
@@ -422,23 +555,60 @@ class SingleScrubFragment : Fragment() {
         }
     }
 
+    private fun getTagRiskLevel(tag: String): Triple<String, String, String> {
+        val upper = tag.uppercase()
+        return when {
+            upper.contains("GPS") || upper.contains("SERIAL") || upper.contains("UNIQUE_ID") ->
+                Triple("HOHES RISIKO", "#D32F2F", "🔴")
+            upper.contains("MAKE") || upper.contains("MODEL") || upper.contains("DATE") || upper.contains("TIME") || upper.contains("SOFTWARE") ->
+                Triple("MITTLERES RISIKO", "#F57C00", "🟡")
+            else ->
+                Triple("NIEDRIGES RISIKO", "#388E3C", "🟢")
+        }
+    }
+
     private fun showComparisonDialog(originalUri: Uri, scrubbedUri: Uri) {
         try {
             val ctx = requireContext()
             val beforeExif = ctx.contentResolver.openInputStream(originalUri)?.use { ExifInterface(it) }
             val afterExif = ctx.contentResolver.openInputStream(scrubbedUri)?.use { ExifInterface(it) }
 
-            val sb = StringBuilder()
-            val tags = listOf(ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL, ExifInterface.TAG_DATETIME, ExifInterface.TAG_GPS_LATITUDE)
-            for (tag in tags) {
-                val beforeVal = beforeExif?.getAttribute(tag) ?: "Keine"
-                val afterVal = afterExif?.getAttribute(tag) ?: "Entfernt / Überschrieben"
-                sb.append("• $tag:\n  Vorher: $beforeVal\n  Nachher: $afterVal\n\n")
+            val html = StringBuilder()
+            val tags = listOf(
+                ExifInterface.TAG_GPS_LATITUDE to "GPS Standort",
+                ExifInterface.TAG_MAKE to "Kamera Hersteller",
+                ExifInterface.TAG_MODEL to "Kamera Modell",
+                ExifInterface.TAG_DATETIME to "Aufnahmedatum",
+                ExifInterface.TAG_SOFTWARE to "Software / App"
+            )
+
+            for ((tag, label) in tags) {
+                val beforeVal = beforeExif?.getAttribute(tag)
+                val afterVal = afterExif?.getAttribute(tag)
+
+                val (symbol, color, statusText) = when {
+                    beforeVal != null && afterVal == null -> Triple("🔴", "#D32F2F", "ENTFERNT")
+                    beforeVal != null && afterVal != null && beforeVal != afterVal -> Triple("🟡", "#F57C00", "GEÄNDERT")
+                    beforeVal != null && beforeVal == afterVal -> Triple("🟢", "#388E3C", "BEHALTEN")
+                    else -> Triple("⚪", "#757575", "KEIN TAG")
+                }
+
+                html.append("<b>$symbol $label ($tag)</b> - <font color='$color'><b>$statusText</b></font><br/>")
+                html.append("<font color='#888888'>Vorher: ${beforeVal ?: "Kein Tag"}</font><br/>")
+                html.append("<font color='#888888'>Nachher: ${afterVal ?: "Entfernt"}</font><br/><br/>")
+            }
+
+            val scrollView = android.widget.ScrollView(ctx).apply {
+                setPadding(32, 24, 32, 24)
+                addView(android.widget.TextView(ctx).apply {
+                    text = androidx.core.text.HtmlCompat.fromHtml(html.toString(), androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY)
+                    textSize = 13f
+                })
             }
 
             AlertDialog.Builder(ctx)
                 .setTitle("Vor / Nach-Vergleich (EXIF)")
-                .setMessage(sb.toString())
+                .setView(scrollView)
                 .setPositiveButton(R.string.ok, null)
                 .show()
         } catch (e: Exception) {
@@ -470,5 +640,10 @@ class SingleScrubFragment : Fragment() {
         checkDate.setOnCheckedChangeListener { _, _ -> savePreferences() }
         checkCompress.setOnCheckedChangeListener { _, _ -> savePreferences() }
         checkDeleteOriginal.setOnCheckedChangeListener { _, _ -> savePreferences() }
+    }
+
+    companion object {
+        private const val KEY_IMAGE_URI = "single_image_uri"
+        private const val KEY_CLEANED_URI = "single_cleaned_uri"
     }
 }

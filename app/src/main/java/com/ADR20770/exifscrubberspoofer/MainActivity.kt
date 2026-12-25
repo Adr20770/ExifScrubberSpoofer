@@ -2,10 +2,12 @@ package com.ADR20770.exifscrubberspoofer
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.Configuration
 import android.content.Intent
 import android.app.DownloadManager
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import android.database.Cursor
+import android.os.Environment
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import android.net.Uri
@@ -13,7 +15,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.Settings
+import android.text.format.Formatter
 import android.util.Log
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import org.json.JSONArray
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -29,14 +36,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.Toolbar
 import androidx.core.os.LocaleListCompat
-import androidx.core.text.HtmlCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 
@@ -44,13 +53,34 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         private const val TAG = "MainActivity"
+        private const val UPDATE_API_URL =
+            "https://api.github.com/repos/Adr20770/ExifScrubberSpoofer/releases/latest"
+        private const val UPDATE_APK_NAME = "update.apk"
+        private const val APK_MIME = "application/vnd.android.package-archive"
     }
+
+    private data class UpdateRelease(
+        val tag: String,
+        val version: List<Int>,
+        val assetName: String,
+        val downloadUrl: String,
+        val sizeBytes: Long
+    )
+
+    private class UpdateHttpException(val statusCode: Int) : Exception("HTTP $statusCode")
 
     private lateinit var bottomNav: BottomNavigationView
     private lateinit var singleScrubFragment: SingleScrubFragment
     private lateinit var batchScrubFragment: BatchScrubFragment
     private lateinit var toolsFragment: ToolsFragment
     private lateinit var activeFragment: Fragment
+
+    private var updateCheckRunning = false
+    private var updateProgressDialog: AlertDialog? = null
+    private var updateDownloadReceiver: android.content.BroadcastReceiver? = null
+    private var activeUpdateDownloadId = -1L
+    private var pendingUpdateInstallFile: File? = null
+    private var awaitingInstallPermission = false
 
     // Launcher für die System-Löschbestätigung (Android 11+)
     private val deleteRequestLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -64,29 +94,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // A1: Theme-Auswahl vor super.onCreate/setContentView
+        ThemeHelper.applyTheme(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // A1: Theme-Auswahl vor setContentView
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        val isBetaDesign = prefs.getBoolean("pref_beta_metallic_design", false)
-        if (isBetaDesign) {
-            setTheme(R.style.Theme_ExifScrubber_MetallicBeta)
-        }
-
-        val themeChoice = prefs.getInt("app_theme_choice", 0) // 0: System, 1: Light, 2: Dark, 3: OLED
-        when (themeChoice) {
-            0 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-            1 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-            2, 3 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-        }
-
         setContentView(R.layout.activity_main)
-
-        // OLED Theme = schwarzer Hintergrund
-        if (themeChoice == 3) {
-            window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
-        }
 
         // A1 & Item 7: Edge-to-Edge Insets auf Root-Layout anwenden
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootLayout)) { v, insets ->
@@ -129,7 +142,7 @@ class MainActivity : AppCompatActivity() {
             popup.show()
         }
 
-        checkFirstRun()
+        if (checkFirstRun()) return
 
         bottomNav = findViewById(R.id.bottomNavigation)
 
@@ -180,11 +193,35 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
-            (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { uri ->
-                bottomNav.selectedItemId = R.id.nav_single
-                singleScrubFragment.setSelectedUriFromIntent(uri)
+        if (intent == null) return
+        if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+            val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            }
+            streamUri?.let { uri ->
+                if (::bottomNav.isInitialized && ::singleScrubFragment.isInitialized) {
+                    bottomNav.selectedItemId = R.id.nav_single
+                    singleScrubFragment.setSelectedUriFromIntent(uri)
+                }
+            }
+        } else {
+            when (intent.action) {
+                "com.ADR20770.exifscrubberspoofer.ACTION_BATCH" -> {
+                    if (::bottomNav.isInitialized) bottomNav.selectedItemId = R.id.nav_batch
+                }
+                "com.ADR20770.exifscrubberspoofer.ACTION_TOOLS" -> {
+                    if (::bottomNav.isInitialized) bottomNav.selectedItemId = R.id.nav_tools
+                }
             }
         }
     }
@@ -286,26 +323,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
-        menu?.let {
-            val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-            val isBetaDesign = prefs.getBoolean("pref_beta_metallic_design", false)
-            it.findItem(R.id.action_beta_design)?.isChecked = isBetaDesign
-        }
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_beta_design -> {
-                val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-                val current = prefs.getBoolean("pref_beta_metallic_design", false)
-                prefs.edit().putBoolean("pref_beta_metallic_design", !current).apply()
-                Toast.makeText(this, getString(R.string.toast_beta_design_changed), Toast.LENGTH_SHORT).show()
-                recreate()
-                true
-            }
             R.id.action_check_updates -> {
                 checkForUpdates(interactive = true)
+                true
+            }
+            R.id.action_encrypted_vault -> {
+                openEncryptedVault()
                 true
             }
             R.id.action_info -> {
@@ -343,7 +371,7 @@ class MainActivity : AppCompatActivity() {
     private fun showFaqDialog() {
         AlertDialog.Builder(this)
             .setTitle(R.string.faq_dialog_title)
-            .setMessage(HtmlCompat.fromHtml(getString(R.string.faq_dialog_message), HtmlCompat.FROM_HTML_MODE_LEGACY))
+            .setMessage(getText(R.string.faq_dialog_message))
             .setPositiveButton(R.string.ok, null)
             .show()
     }
@@ -384,6 +412,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openEncryptedVault() {
+        val target = if (VaultManager.isInitialized(this)) {
+            VaultActivity::class.java
+        } else {
+            VaultSetupActivity::class.java
+        }
+        startActivity(Intent(this, target))
+    }
+
+    // Früherer, unsicherer Setup-Dialog: leitet jetzt auf den echten Tresor-Assistenten um.
+    private fun showEncryptedVaultSetupDialog() {
+        openEncryptedVault()
+    }
+
     private fun showLanguageDialog(isFirstTime: Boolean = false) {
         val languages = arrayOf(
             getString(R.string.lang_de),
@@ -401,10 +443,22 @@ class MainActivity : AppCompatActivity() {
 
                 getSharedPreferences("app_prefs", MODE_PRIVATE).edit()
                     .putBoolean("app_language_set", true)
-                    .apply()
+                    .commit()
 
                 AppCompatDelegate.setApplicationLocales(appLocale)
                 Toast.makeText(this, languages[which], Toast.LENGTH_SHORT).show()
+
+                if (isFirstTime) {
+                    // Bei geänderter Sprache wird die Activity von AppCompat neu erstellt und
+                    // checkFirstRun() öffnet das Onboarding. Bleibt die Sprache gleich, gibt es
+                    // keine Recreation – dann starten wir das Onboarding selbst.
+                    window.decorView.postDelayed({
+                        if (!isFinishing && !isDestroyed && !isChangingConfigurations) {
+                            startActivity(Intent(this, OnboardingActivity::class.java))
+                            finish()
+                        }
+                    }, 400L)
+                }
             }
             .setCancelable(!isFirstTime)
             .show()
@@ -433,47 +487,62 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.theme_dark),
             getString(R.string.theme_oled)
         )
-        val modes = intArrayOf(
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-            AppCompatDelegate.MODE_NIGHT_NO,
-            AppCompatDelegate.MODE_NIGHT_YES,
-            AppCompatDelegate.MODE_NIGHT_YES
-        )
-
         AlertDialog.Builder(this)
             .setTitle(R.string.theme_dialog_title)
             .setItems(themes) { _, which ->
-                getSharedPreferences("app_prefs", MODE_PRIVATE).edit()
-                    .putInt("app_theme_choice", which)
-                    .apply()
-                AppCompatDelegate.setDefaultNightMode(modes[which])
-                recreate()
+                val prefs = getSharedPreferences(ThemeHelper.PREFS_NAME, MODE_PRIVATE)
+                val oldChoice = prefs.getInt(ThemeHelper.KEY_THEME_CHOICE, ThemeHelper.THEME_SYSTEM)
+                if (oldChoice == which) return@setItems
+
+                prefs.edit().putInt(ThemeHelper.KEY_THEME_CHOICE, which).apply()
+
+                val newMode = ThemeHelper.nightModeFor(which)
+                val desiredNight = ThemeHelper.isNightTheme(which, this)
+                val currentNight =
+                    (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                val oledChanged = (oldChoice == ThemeHelper.THEME_OLED) != (which == ThemeHelper.THEME_OLED)
+
+                AppCompatDelegate.setDefaultNightMode(newMode)
+                if (desiredNight != currentNight) {
+                    // AppCompatDelegate stellt die Activity wegen der Tag/Nacht-Konfiguration selbst neu auf.
+                } else if (oledChanged) {
+                    // Gleiche Tag/Nacht-Konfiguration, aber anderes Theme-Ressourcen-Set (OLED <-> Standard).
+                    recreate()
+                }
             }
             .show()
     }
 
-    private fun checkFirstRun() {
+    /**
+     * Erststart-Reihenfolge: Sprache -> Onboarding (inkl. Datenschutz-Hinweis & Design).
+     * Liefert true, wenn die Activity beendet wird und onCreate früh verlassen werden kann.
+     */
+    private fun checkFirstRun(): Boolean {
         val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        val onboardingCompleted = prefs.getBoolean("pref_onboarding_completed", false)
+        val languageSet = prefs.getBoolean("app_language_set", false)
 
+        if (!languageSet) {
+            showLanguageDialog(isFirstTime = true)
+            return false
+        }
+
+        val onboardingCompleted = prefs.getBoolean("pref_onboarding_completed", false)
         if (!onboardingCompleted) {
             startActivity(Intent(this, OnboardingActivity::class.java))
             finish()
-            return
+            return true
         }
 
-        val languageSet = prefs.getBoolean("app_language_set", false)
         val gdprAccepted = prefs.getBoolean("gdpr_consent_given", false)
         val showIntroAlways = prefs.getBoolean("show_intro_always", false)
         val isFirstRun = prefs.getBoolean("is_first_run", true)
 
-        if (!languageSet) {
-            showLanguageDialog(isFirstTime = true)
-        } else if (!gdprAccepted) {
+        if (!gdprAccepted) {
             showGdprConsentDialog()
         } else if (isFirstRun || showIntroAlways) {
             showIntroDialog()
         }
+        return false
     }
 
     private fun showGdprConsentDialog() {
@@ -481,7 +550,7 @@ class MainActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setTitle(R.string.gdpr_dialog_title)
-            .setMessage(HtmlCompat.fromHtml(getString(R.string.gdpr_dialog_message), HtmlCompat.FROM_HTML_MODE_LEGACY))
+            .setMessage(getText(R.string.gdpr_dialog_message))
             .setPositiveButton(R.string.btn_accept) { _, _ ->
                 prefs.edit().putBoolean("gdpr_consent_given", true).apply()
                 val showIntroAlways = prefs.getBoolean("show_intro_always", false)
@@ -502,7 +571,7 @@ class MainActivity : AppCompatActivity() {
     private fun showPrivacyPolicyDialog(onDismiss: (() -> Unit)? = null) {
         AlertDialog.Builder(this)
             .setTitle(R.string.privacy_policy_title)
-            .setMessage(HtmlCompat.fromHtml(getString(R.string.privacy_policy_message), HtmlCompat.FROM_HTML_MODE_LEGACY))
+            .setMessage(getText(R.string.privacy_policy_message))
             .setPositiveButton(R.string.ok) { dialog, _ ->
                 dialog.dismiss()
                 onDismiss?.invoke()
@@ -516,7 +585,7 @@ class MainActivity : AppCompatActivity() {
     private fun showImprintDialog() {
         AlertDialog.Builder(this)
             .setTitle(R.string.imprint_title)
-            .setMessage(HtmlCompat.fromHtml(getString(R.string.imprint_message), HtmlCompat.FROM_HTML_MODE_LEGACY))
+            .setMessage(getText(R.string.imprint_message))
             .setPositiveButton(R.string.ok, null)
             .show()
     }
@@ -532,7 +601,7 @@ class MainActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setTitle(R.string.intro_title)
-            .setMessage(HtmlCompat.fromHtml(getString(R.string.intro_message), HtmlCompat.FROM_HTML_MODE_LEGACY))
+            .setMessage(getText(R.string.intro_message))
             .setView(checkBox)
             .setPositiveButton(R.string.intro_get_started) { _, _ ->
                 prefs.edit()
@@ -544,115 +613,369 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (awaitingInstallPermission) {
+            awaitingInstallPermission = false
+            val file = pendingUpdateInstallFile
+            pendingUpdateInstallFile = null
+            if (file != null && file.exists()) {
+                if (canRequestPackageInstalls()) {
+                    installApk(file)
+                } else {
+                    Toast.makeText(this, R.string.updater_install_permission_denied, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        unregisterUpdateReceiver()
+        updateProgressDialog?.dismiss()
+        updateProgressDialog = null
+        super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // In-App-Updater: GitHub-Release prüfen, versioniert vergleichen, APK laden und installieren
+    // ---------------------------------------------------------------------------------------------
+
     private fun checkForUpdates(interactive: Boolean) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val url = URL("https://api.github.com/repos/Adr20770/ExifScrubberSpoofer/releases/latest")
-                val connection = url.openConnection() as HttpURLConnection
-                connection.requestMethod = "GET"
-                connection.setRequestProperty("User-Agent", "ExifScrubberSpoofer-App")
-                connection.connectTimeout = 5000
-                connection.readTimeout = 5000
+        if (updateCheckRunning) {
+            if (interactive) Toast.makeText(this, R.string.updater_search_running, Toast.LENGTH_SHORT).show()
+            return
+        }
+        updateCheckRunning = true
 
-                if (connection.responseCode == 200) {
-                    val reader = BufferedReader(InputStreamReader(connection.inputStream))
-                    val response = StringBuilder()
-                    var line: String?
-                    while (reader.readLine().also { line = it } != null) {
-                        response.append(line)
+        // Fortschrittsdialog nur bei manueller Suche; er verhindert außerdem Doppel-Taps.
+        var progressDialog: AlertDialog? = null
+        if (interactive) {
+            val dialogView = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(24), dp(20), dp(24), dp(20))
+            }
+            val progress = android.widget.ProgressBar(this).apply {
+                isIndeterminate = true
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(28), dp(28)).apply {
+                    marginEnd = dp(16)
+                }
+            }
+            val label = TextView(this).apply {
+                text = getString(R.string.updater_checking)
+                textSize = 16f
+            }
+            dialogView.addView(progress)
+            dialogView.addView(label)
+            progressDialog = AlertDialog.Builder(this)
+                .setTitle(R.string.menu_check_updates)
+                .setView(dialogView)
+                .setCancelable(false)
+                .create()
+            progressDialog.show()
+            updateProgressDialog = progressDialog
+        }
+
+        lifecycleScope.launch {
+            val result: Result<UpdateRelease> = withContext(Dispatchers.IO) {
+                runCatching { fetchLatestRelease() }
+            }
+            if (progressDialog?.isShowing == true) progressDialog.dismiss()
+            if (updateProgressDialog === progressDialog) updateProgressDialog = null
+            updateCheckRunning = false
+            if (isFinishing || isDestroyed) return@launch
+
+            val currentVersion = try {
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+            } catch (_: Exception) {
+                "0"
+            }
+            val currentParsed = parseVersion(currentVersion)
+
+            result.fold(
+                onSuccess = { release ->
+                    if (currentParsed == null) {
+                        showUpdaterError(getString(R.string.updater_error_invalid))
+                        return@fold
                     }
-                    reader.close()
-
-                    val jsonStr = response.toString()
-                    val tagMatch = Regex(""""tag_name"\s*:\s*"([^"]+)"""").find(jsonStr)
-                    val urlMatch = Regex(""""browser_download_url"\s*:\s*"([^"]+\.apk)"""").find(jsonStr)
-
-                    val latestVersion = tagMatch?.groupValues?.get(1)?.trim() ?: return@launch
-                    val downloadUrl = urlMatch?.groupValues?.get(1)?.trim() ?: return@launch
-
-                    val packageInfo = packageManager.getPackageInfo(packageName, 0)
-                    val currentVersion = "v${packageInfo.versionName}"
-
-                    withContext(Dispatchers.Main) {
-                        if (latestVersion != currentVersion && latestVersion.isNotEmpty()) {
-                            AlertDialog.Builder(this@MainActivity)
-                                .setTitle("Update verfügbar ($latestVersion)")
-                                .setMessage("Eine neue Version ($latestVersion) ist auf GitHub verfügbar. Möchtest du sie jetzt herunterladen und installieren?")
-                                .setPositiveButton("Herunterladen") { _, _ ->
-                                    downloadAndInstallApk(downloadUrl)
-                                }
-                                .setNegativeButton("Abbrechen", null)
-                                .show()
-                        } else if (interactive) {
-                            Toast.makeText(this@MainActivity, "App ist auf dem neuesten Stand ($currentVersion)", Toast.LENGTH_SHORT).show()
+                    val comparison = compareVersions(release.version, currentParsed)
+                    when {
+                        comparison > 0 -> showUpdateAvailableDialog(release, currentVersion)
+                        comparison < 0 -> showUpToDateDialog(
+                            titleRes = R.string.updater_newer_installed_title,
+                            message = getString(
+                                R.string.updater_newer_installed_msg,
+                                currentVersion,
+                                release.tag.removePrefix("v").removePrefix("V")
+                            )
+                        )
+                        else -> showUpToDateDialog(
+                            titleRes = R.string.updater_up_to_date_title,
+                            message = getString(
+                                R.string.updater_up_to_date_msg,
+                                currentVersion,
+                                release.tag.removePrefix("v").removePrefix("V")
+                            )
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    Log.e(TAG, "Update check failed", error)
+                    val message = when (error) {
+                        is UpdateHttpException -> {
+                            if (error.statusCode == 403 || error.statusCode == 429) {
+                                getString(R.string.updater_error_rate_limit)
+                            } else {
+                                getString(R.string.updater_error_http, error.statusCode)
+                            }
                         }
+                        is java.net.SocketTimeoutException,
+                        is java.net.UnknownHostException,
+                        is java.io.IOException -> getString(R.string.updater_error_network)
+                        else -> getString(R.string.updater_error_invalid)
                     }
-                } else if (interactive) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, "Fehler beim Prüfen auf Updates", Toast.LENGTH_SHORT).show()
-                    }
+                    showUpdaterError(message)
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Update check failed", e)
-                if (interactive) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, "Netzwerkfehler beim Update-Check", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
+            )
         }
     }
 
-    private fun downloadAndInstallApk(apkUrl: String) {
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun showUpdaterError(message: String) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.updater_error_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    private fun showUpToDateDialog(titleRes: Int, message: String) {
+        AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setMessage(message)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    private fun showUpdateAvailableDialog(release: UpdateRelease, currentVersion: String) {
+        val sizeText = Formatter.formatShortFileSize(this, release.sizeBytes)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.updater_available_title, release.tag.removePrefix("v").removePrefix("V")))
+            .setMessage(
+                getString(
+                    R.string.updater_available_msg,
+                    currentVersion,
+                    release.tag.removePrefix("v").removePrefix("V"),
+                    release.assetName,
+                    sizeText
+                )
+            )
+            .setPositiveButton(R.string.updater_download) { _, _ ->
+                downloadAndInstallApk(release)
+            }
+            .setNegativeButton(R.string.updater_later, null)
+            .show()
+    }
+
+    /** Lädt die neueste veröffentlichte GitHub-Release (keine Drafts/Prereleases) und wählt die APK. */
+    private fun fetchLatestRelease(): UpdateRelease {
+        val connection = URL(UPDATE_API_URL).openConnection() as HttpURLConnection
         try {
-            val destination = java.io.File(cacheDir, "update.apk")
-            if (destination.exists()) destination.delete()
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("User-Agent", "ExifScrubberSpoofer-App")
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code != HttpURLConnection.HTTP_OK) throw UpdateHttpException(code)
 
-            val request = DownloadManager.Request(Uri.parse(apkUrl))
-                .setTitle("Exif Scrubber Update")
-                .setDescription("Lade neueste APK herunter...")
-                .setDestinationUri(Uri.fromFile(destination))
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-
-            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            val downloadId = manager.enqueue(request)
-
-            val onComplete = object : android.content.BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) {
-                    val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
-                    if (downloadId == id) {
-                        try {
-                            unregisterReceiver(this)
-                        } catch (_: Exception) {}
-                        installApk(destination)
-                    }
-                }
+            val json = JSONObject(body)
+            if (json.optBoolean("draft", false) || json.optBoolean("prerelease", false)) {
+                throw java.io.IOException("Latest release is not stable")
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(onComplete, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
-            } else {
-                registerReceiver(onComplete, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+            val tag = json.optString("tag_name").trim()
+            val version = parseVersion(tag) ?: throw java.io.IOException("Invalid release tag")
+            val assets: JSONArray = json.optJSONArray("assets") ?: JSONArray()
+            data class ApkCandidate(val name: String, val url: String, val size: Long, val score: Int)
+            var best: ApkCandidate? = null
+            val versionCore = version.joinToString(".")
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                val name = asset.optString("name").trim()
+                val url = asset.optString("browser_download_url").trim()
+                if (!name.endsWith(".apk", ignoreCase = true)) continue
+                if (!url.startsWith("https://", ignoreCase = true)) continue
+                val lower = name.lowercase()
+                var score = 0
+                if (lower.contains(versionCore)) score += 4
+                if (lower.contains("exifscrubber") || lower.contains("exif")) score += 2
+                if (asset.optString("state", "uploaded") == "uploaded") score += 1
+                val candidate = ApkCandidate(name, url, asset.optLong("size", 0L), score)
+                if (best == null || candidate.score > best!!.score) best = candidate
             }
+            val apk = best ?: throw java.io.IOException("Release has no APK asset")
+            if (apk.size <= 0L) throw java.io.IOException("APK asset has invalid size")
+            return UpdateRelease(tag, version, apk.name, apk.url, apk.size)
+        } finally {
+            connection.disconnect()
+        }
+    }
 
-            Toast.makeText(this, "Download gestartet...", Toast.LENGTH_SHORT).show()
+    private fun parseVersion(raw: String): List<Int>? {
+        val match = Regex("^[vV]?(\\d+(?:\\.\\d+)*)").find(raw.trim()) ?: return null
+        val parts = match.groupValues[1].split('.')
+        val values = ArrayList<Int>(parts.size)
+        for (part in parts) values.add(part.toIntOrNull() ?: return null)
+        return values
+    }
+
+    private fun compareVersions(a: List<Int>, b: List<Int>): Int {
+        val length = maxOf(a.size, b.size)
+        for (i in 0 until length) {
+            val left = a.getOrElse(i) { 0 }
+            val right = b.getOrElse(i) { 0 }
+            if (left != right) return left.compareTo(right)
+        }
+        return 0
+    }
+
+    private fun downloadAndInstallApk(release: UpdateRelease) {
+        unregisterUpdateReceiver()
+        val destination = try {
+            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                ?: throw java.io.IOException("External files directory unavailable")
+            if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("Cannot create downloads directory")
+            File(dir, UPDATE_APK_NAME)
         } catch (e: Exception) {
-            Log.e(TAG, "Download failed", e)
-            Toast.makeText(this, "Download fehlgeschlagen", Toast.LENGTH_SHORT).show()
+            Log.e(TAG, "Download directory failed", e)
+            Toast.makeText(this, R.string.updater_download_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (destination.exists()) destination.delete()
+
+        val request = DownloadManager.Request(Uri.parse(release.downloadUrl))
+            .setTitle(getString(R.string.updater_download_title))
+            .setDescription(getString(R.string.updater_download_description, release.tag))
+            .setMimeType(APK_MIME)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(false)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, UPDATE_APK_NAME)
+
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val downloadId = try {
+            manager.enqueue(request)
+        } catch (e: Exception) {
+            Log.e(TAG, "Download enqueue failed", e)
+            Toast.makeText(this, R.string.updater_download_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        activeUpdateDownloadId = downloadId
+        Toast.makeText(this, R.string.updater_download_started, Toast.LENGTH_SHORT).show()
+
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                if (id != activeUpdateDownloadId) return
+                unregisterUpdateReceiver()
+                val status = queryDownloadStatus(manager, id)
+                if (status == DownloadManager.STATUS_SUCCESSFUL && destination.exists() && destination.length() > 0L) {
+                    installApk(destination)
+                } else if (status == DownloadManager.STATUS_FAILED) {
+                    Log.e(TAG, "Update download failed with status $status")
+                    Toast.makeText(this@MainActivity, R.string.updater_download_failed, Toast.LENGTH_LONG).show()
+                } else if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    Toast.makeText(this@MainActivity, R.string.updater_download_verify_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        updateDownloadReceiver = receiver
+        try {
+            ContextCompat.registerReceiver(
+                this@MainActivity,
+                receiver,
+                android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Download receiver registration failed", e)
+            updateDownloadReceiver = null
+            // Der Download läuft weiter; ein erneuter Check kann ihn abschließen.
         }
     }
 
-    private fun installApk(file: java.io.File) {
+    private fun unregisterUpdateReceiver() {
+        val receiver = updateDownloadReceiver ?: return
+        updateDownloadReceiver = null
         try {
-            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            unregisterReceiver(receiver)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun queryDownloadStatus(manager: DownloadManager, id: Long): Int {
+        val query = DownloadManager.Query().setFilterById(id)
+        try {
+            manager.query(query)?.use { cursor: Cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                    if (index >= 0) return cursor.getInt(index)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Download status query failed", e)
+        }
+        return -1
+    }
+
+    private fun canRequestPackageInstalls(): Boolean =
+        packageManager.canRequestPackageInstalls()
+
+    private fun installApk(file: File) {
+        if (!file.exists() || file.length() <= 0L) {
+            Toast.makeText(this, R.string.updater_download_verify_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!canRequestPackageInstalls()) {
+            pendingUpdateInstallFile = file
+            AlertDialog.Builder(this)
+                .setTitle(R.string.updater_install_permission_title)
+                .setMessage(R.string.updater_install_permission_msg)
+                .setPositiveButton(R.string.updater_install_permission_open) { _, _ ->
+                    awaitingInstallPermission = true
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    } catch (e: Exception) {
+                        awaitingInstallPermission = false
+                        Log.e(TAG, "Unknown-sources settings unavailable", e)
+                        Toast.makeText(this, R.string.updater_install_permission_denied, Toast.LENGTH_LONG).show()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    pendingUpdateInstallFile = null
+                }
+                .show()
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
+                setDataAndType(uri, APK_MIME)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)
         } catch (e: Exception) {
             Log.e(TAG, "Installation intent failed", e)
-            Toast.makeText(this, "Installation konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.updater_install_failed, Toast.LENGTH_LONG).show()
         }
     }
 }

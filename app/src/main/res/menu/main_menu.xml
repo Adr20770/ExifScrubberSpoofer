@@ -2,13 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_beta_design"
-        android:title="@string/menu_beta_design"
-        android:checkable="true"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/action_check_updates"
         android:title="@string/menu_check_updates"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_encrypted_vault"
+        android:title="@string/menu_encrypted_vault"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_language"

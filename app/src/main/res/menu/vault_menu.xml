@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_vault_lock"
+        android:title="@string/vault_menu_lock"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_vault_change_pass"
+        android:title="@string/vault_menu_change_pass"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_vault_toggle_quick"
+        android:title="@string/vault_enable_quick_unlock"
+        app:showAsAction="never" />
+</menu>

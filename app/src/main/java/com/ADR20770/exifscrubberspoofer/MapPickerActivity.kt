@@ -2,8 +2,11 @@ package com.ADR20770.exifscrubberspoofer
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
@@ -25,9 +28,17 @@ class MapPickerActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyTheme(this)
         super.onCreate(savedInstanceState)
         Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
         setContentView(R.layout.activity_map_picker)
+
+        // Edge-to-Edge (ab Android 15 erzwungen): Toolbar und Button nicht unter Status-/Navigationsleiste
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(R.id.mapRoot)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
 
         val toolbar = findViewById<Toolbar>(R.id.mapToolbar)
         setSupportActionBar(toolbar)

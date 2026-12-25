@@ -64,6 +64,17 @@ class ToolsFragment : Fragment() {
 
         historyManager = HistoryManager(requireContext())
 
+        view.findViewById<MaterialButton>(R.id.btnOpenVault).setOnClickListener {
+            val context = requireContext()
+            // Authentifizierung und Einrichtung übernimmt der Tresor selbst.
+            val target = if (VaultManager.isInitialized(context)) {
+                VaultActivity::class.java
+            } else {
+                VaultSetupActivity::class.java
+            }
+            startActivity(Intent(context, target))
+        }
+
         view.findViewById<MaterialButton>(R.id.btnImageToPdf).setOnClickListener {
             imageToPdfContract.launch("image/*")
         }

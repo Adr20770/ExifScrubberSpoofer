@@ -1,0 +1,690 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:background="#FF0D0D0D"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="12dp">
+
+        <ImageButton
+            android:id="@+id/editorClose"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/editor_close"
+            android:padding="12dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="#FFFFFFFF" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingStart="4dp"
+            android:paddingEnd="8dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/editor_title"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/editorSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#B3FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/editorSave"
+            style="@style/Widget.ExifScrubber.EditorButtonFilled"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:enabled="false"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="@string/editor_save" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#FF000000">
+
+        <com.ADR20770.exifscrubberspoofer.PhotoEditorView
+            android:id="@+id/editorView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ProgressBar
+            android:id="@+id/editorLoading"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:indeterminateTint="#FFFFFFFF" />
+
+        <TextView
+            android:id="@+id/editorError"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="@string/editor_load_failed"
+            android:textColor="#FFFFFFFF"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FF0D0D0D"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/editorToolGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="4dp"
+            app:chipSpacingHorizontal="6dp"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/editorToolView"
+                style="@style/Widget.ExifScrubber.EditorChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:checked="true"
+                android:text="@string/editor_tool_view" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/editorToolCrop"
+                style="@style/Widget.ExifScrubber.EditorChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/editor_tool_crop" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/editorToolRotate"
+                style="@style/Widget.ExifScrubber.EditorChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/editor_tool_rotate" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/editorToolAdjust"
+                style="@style/Widget.ExifScrubber.EditorChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/editor_tool_adjust" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/editorToolFilter"
+                style="@style/Widget.ExifScrubber.EditorChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/editor_tool_filter" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/editorToolDraw"
+                style="@style/Widget.ExifScrubber.EditorChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/editor_tool_draw" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/editorOptionsContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FF141414"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/editorHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/editor_hint_zoom"
+            android:textColor="#B3FFFFFF"
+            android:textSize="13sp" />
+
+        <!-- Zuschneiden -->
+        <LinearLayout
+            android:id="@+id/editorCropPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/editor_crop_hint"
+                android:textColor="#B3FFFFFF"
+                android:textSize="12sp" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/editorCropAspectGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/cropAspectFree"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/editor_crop_free" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/cropAspect1x1"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_crop_1x1" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/cropAspect4x3"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_crop_4x3" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/cropAspect16x9"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_crop_16x9" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/cropAspect3x4"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_crop_3x4" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="end"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorCropCancel"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:text="@string/editor_cancel" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorCropApply"
+                    style="@style/Widget.ExifScrubber.EditorButtonFilled"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/editor_crop_apply" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Drehen / Spiegeln -->
+        <LinearLayout
+            android:id="@+id/editorRotatePanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorRotateLeft"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:text="@string/editor_rotate_left" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorRotateRight"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/editor_rotate_right" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorFlipH"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:text="@string/editor_flip_h" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorFlipV"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/editor_flip_v" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Helligkeit / Kontrast / Sättigung -->
+        <LinearLayout
+            android:id="@+id/editorAdjustPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="92dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_adjust_brightness"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp" />
+
+                <SeekBar
+                    android:id="@+id/editorBrightness"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="200"
+                    android:progress="100"
+                    android:progressTint="#669DF6"
+                    android:thumbTint="#FFFFFFFF" />
+
+                <TextView
+                    android:id="@+id/editorBrightnessValue"
+                    android:layout_width="46dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="0"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="92dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_adjust_contrast"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp" />
+
+                <SeekBar
+                    android:id="@+id/editorContrast"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="200"
+                    android:progress="100"
+                    android:progressTint="#669DF6"
+                    android:thumbTint="#FFFFFFFF" />
+
+                <TextView
+                    android:id="@+id/editorContrastValue"
+                    android:layout_width="46dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="0"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="92dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_adjust_saturation"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp" />
+
+                <SeekBar
+                    android:id="@+id/editorSaturation"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="200"
+                    android:progress="100"
+                    android:progressTint="#669DF6"
+                    android:thumbTint="#FFFFFFFF" />
+
+                <TextView
+                    android:id="@+id/editorSaturationValue"
+                    android:layout_width="46dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="0"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editorAdjustReset"
+                style="@style/Widget.ExifScrubber.EditorTextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_gravity="end"
+                android:text="@string/editor_adjust_reset" />
+        </LinearLayout>
+
+        <!-- Filter -->
+        <HorizontalScrollView
+            android:id="@+id/editorFilterPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/editorFilterGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="6dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterOriginal"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/editor_filter_original" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterBw"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_filter_bw" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterSepia"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_filter_sepia" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterWarm"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_filter_warm" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterCool"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_filter_cool" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterVivid"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_filter_vivid" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/editorFilterMatte"
+                    style="@style/Widget.ExifScrubber.EditorChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_filter_matte" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <!-- Freihand zeichnen -->
+        <LinearLayout
+            android:id="@+id/editorDrawPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/editorColorRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp">
+
+                    <View
+                        android:id="@+id/editorColorWhite"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_white"
+                        android:focusable="true" />
+
+                    <View
+                        android:id="@+id/editorColorBlack"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_black"
+                        android:focusable="true" />
+
+                    <View
+                        android:id="@+id/editorColorRed"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_red"
+                        android:focusable="true" />
+
+                    <View
+                        android:id="@+id/editorColorBlue"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_blue"
+                        android:focusable="true" />
+
+                    <View
+                        android:id="@+id/editorColorGreen"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_green"
+                        android:focusable="true" />
+
+                    <View
+                        android:id="@+id/editorColorYellow"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_yellow"
+                        android:focusable="true" />
+
+                    <View
+                        android:id="@+id/editorColorOrange"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/editor_color_orange"
+                        android:focusable="true" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/editorBrushSizeGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/editorBrushThin"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_draw_size_thin" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/editorBrushMedium"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/editor_draw_size_medium" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/editorBrushThick"
+                        style="@style/Widget.ExifScrubber.EditorChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/editor_draw_size_thick" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorDrawUndo"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_draw_undo" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editorDrawClear"
+                    style="@style/Widget.ExifScrubber.EditorButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/editor_draw_clear" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="@string/editor_draw_hint"
+                android:textColor="#B3FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -19,6 +19,12 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import java.nio.ByteBuffer
+import java.util.UUID
 
 object ExifScrubberEngine {
 
@@ -35,8 +41,14 @@ object ExifScrubberEngine {
         scrubGps: Boolean,
         scrubCamera: Boolean,
         scrubDate: Boolean,
-        checkCompress: Boolean
+        checkCompress: Boolean,
+        pixelate: Boolean = false
     ): Uri? {
+        val mimeType = context.contentResolver.getType(sourceUri)
+        if (mimeType?.startsWith("video/") == true || sourceUri.toString().contains(".mp4", ignoreCase = true)) {
+            return processVideoInternal(context, sourceUri)
+        }
+
         val resolver = context.contentResolver
         val tempFile = File(context.cacheDir, "temp_proc_${System.currentTimeMillis()}.jpg")
 
@@ -73,6 +85,9 @@ object ExifScrubberEngine {
                 }
             }
 
+            // 2.5 Optional: ML Kit Pixelation (Faces & Text)
+            applyPixelationIfRequested(context, tempFile, pixelate)
+
             // 3. EXIF-Änderungen auf der temporären Sandbox-Datei anwenden
             val tempExif = ExifInterface(tempFile.absolutePath)
             applyExifChanges(
@@ -89,7 +104,8 @@ object ExifScrubberEngine {
             tempExif.saveAttributes()
 
             // 4. MediaStore-Eintrag mit IS_PENDING = 1 anlegen (Android 10+)
-            val fileName = "Cleaned_${System.currentTimeMillis()}.jpg"
+            val randomHex = java.util.UUID.randomUUID().toString().substring(0, 6)
+            val fileName = "img_${randomHex}_scrubbed.jpg"
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -348,6 +364,170 @@ object ExifScrubberEngine {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Vibration failed", e)
+        }
+    }
+
+    fun processVideoInternal(context: Context, sourceUri: Uri): Uri? {
+        var extractor: MediaExtractor? = null
+        var muxer: MediaMuxer? = null
+        var tempFile: File? = null
+
+        try {
+            extractor = MediaExtractor()
+            extractor.setDataSource(context, sourceUri, null)
+            val trackCount = extractor.trackCount
+
+            tempFile = File(context.cacheDir, "temp_video_${System.currentTimeMillis()}.mp4")
+            muxer = MediaMuxer(tempFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+
+            val indexMap = HashMap<Int, Int>()
+            var bufferSize = 1024 * 1024
+
+            for (i in 0 until trackCount) {
+                val format = extractor.getTrackFormat(i)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("video/") || mime.startsWith("audio/")) {
+                    extractor.selectTrack(i)
+                    val newTrackIndex = muxer.addTrack(format)
+                    indexMap[i] = newTrackIndex
+                    if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                        val maxInputSize = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+                        if (maxInputSize > bufferSize) bufferSize = maxInputSize
+                    }
+                }
+            }
+
+            muxer.start()
+
+            val buffer = ByteBuffer.allocate(bufferSize)
+            val bufferInfo = MediaCodec.BufferInfo()
+
+            while (true) {
+                bufferInfo.offset = 0
+                bufferInfo.size = extractor.readSampleData(buffer, 0)
+                if (bufferInfo.size < 0) break
+
+                bufferInfo.presentationTimeUs = extractor.sampleTime
+                bufferInfo.flags = extractor.sampleFlags
+
+                val trackIndex = extractor.sampleTrackIndex
+                val muxerTrackIndex = indexMap[trackIndex]
+                if (muxerTrackIndex != null) {
+                    muxer.writeSampleData(muxerTrackIndex, buffer, bufferInfo)
+                }
+
+                extractor.advance()
+            }
+
+            muxer.stop()
+            muxer.release()
+            muxer = null
+            extractor.release()
+            extractor = null
+
+            val randomHex = UUID.randomUUID().toString().substring(0, 6)
+            val fileName = "video_${randomHex}_scrubbed.mp4"
+            val contentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/ExifScrubber")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+            }
+
+            val resolver = context.contentResolver
+            val outputUri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, contentValues) ?: return null
+
+            resolver.openOutputStream(outputUri)?.use { outStream ->
+                tempFile.inputStream().use { inStream ->
+                    inStream.copyTo(outStream)
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                contentValues.clear()
+                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(outputUri, contentValues, null, null)
+            }
+
+            tempFile.delete()
+            return outputUri
+        } catch (e: Exception) {
+            Log.e(TAG, "Video scrubbing failed", e)
+            try { muxer?.release() } catch (_: Exception) {}
+            try { extractor?.release() } catch (_: Exception) {}
+            tempFile?.delete()
+            return null
+        }
+    }
+
+    fun applyPixelationIfRequested(context: Context, imageFile: File, pixelate: Boolean) {
+        if (!pixelate) return
+        try {
+            val bitmap = BitmapFactory.decodeFile(imageFile.absolutePath) ?: return
+            val mutableBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            val canvas = android.graphics.Canvas(mutableBitmap)
+
+            val image = com.google.mlkit.vision.common.InputImage.fromBitmap(mutableBitmap, 0)
+
+            // Face Detection (10 seconds timeout)
+            val detector = com.google.mlkit.vision.face.FaceDetection.getClient(
+                com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+                    .setPerformanceMode(com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                    .build()
+            )
+            val faces = com.google.android.gms.tasks.Tasks.await(detector.process(image), 10, java.util.concurrent.TimeUnit.SECONDS)
+            for (face in faces) {
+                pixelateRect(mutableBitmap, canvas, face.boundingBox)
+            }
+            detector.close()
+
+            // Text Recognition (10 seconds timeout)
+            val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS)
+            val text = com.google.android.gms.tasks.Tasks.await(recognizer.process(image), 10, java.util.concurrent.TimeUnit.SECONDS)
+            for (block in text.textBlocks) {
+                val box = block.boundingBox ?: continue
+                pixelateRect(mutableBitmap, canvas, box)
+            }
+            recognizer.close()
+
+            FileOutputStream(imageFile).use { out ->
+                mutableBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+            }
+            mutableBitmap.recycle()
+            if (bitmap != mutableBitmap) bitmap.recycle()
+        } catch (e: Exception) {
+            Log.e(TAG, "Pixelation error", e)
+        }
+    }
+
+    private fun pixelateRect(bitmap: Bitmap, canvas: android.graphics.Canvas, rect: android.graphics.Rect) {
+        val left = maxOf(0, rect.left)
+        val top = maxOf(0, rect.top)
+        val right = minOf(bitmap.width, rect.right)
+        val bottom = minOf(bitmap.height, rect.bottom)
+        if (right <= left || bottom <= top) return
+
+        val width = right - left
+        val height = bottom - top
+        val sampleSize = maxOf(6, minOf(width, height) / 12)
+
+        for (y in top until bottom step sampleSize) {
+            for (x in left until right step sampleSize) {
+                val pixel = try {
+                    bitmap.getPixel(x, y)
+                } catch (_: Exception) {
+                    android.graphics.Color.GRAY
+                }
+                val paint = android.graphics.Paint().apply {
+                    color = pixel
+                    style = android.graphics.Paint.Style.FILL
+                }
+                val endX = minOf(right, x + sampleSize)
+                val endY = minOf(bottom, y + sampleSize)
+                canvas.drawRect(x.toFloat(), y.toFloat(), endX.toFloat(), endY.toFloat(), paint)
+            }
         }
     }
 }
